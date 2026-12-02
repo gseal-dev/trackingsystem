@@ -135,7 +135,7 @@
             <p class="text-muted mb-0 small">Add and delete documents</p>
           </div>
           <div class="d-flex gap-2 align-items-center">
-            <a href="{{ route('staff.documents.export', request()->only(['q', 'date_from', 'date_to', 'department'])) }}" class="btn btn-outline-success fw-bold px-3 py-2 rounded-2 d-inline-flex align-items-center gap-2" id="export-documents-btn" style="border-width: 2px;" title="Exports every document matching the current filters">
+            <a href="{{ route('staff.documents.export', request()->only(['q', 'date_from', 'date_to', 'department', 'type'])) }}" class="btn btn-outline-success fw-bold px-3 py-2 rounded-2 d-inline-flex align-items-center gap-2" id="export-documents-btn" style="border-width: 2px;" title="Exports every document matching the current filters">
               <i class="bi bi-file-earmark-spreadsheet"></i>
               <span>Export Excel</span>
             </a>
@@ -243,7 +243,6 @@
                 <tr>
                   <th>Reference Number</th>
                   <th>From Office</th>
-                  <!-- <th>Type</th> -->
                   <th>Subject</th>
                   <th>Uploaded by</th>
                   <th>Date</th>
@@ -275,7 +274,7 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="9" class="text-center py-5 text-muted">
+                    <td colspan="7" class="text-center py-5 text-muted">
                       <i class="bi bi-folder-x display-4 mb-3 d-block"></i>
                       No documents found.
                     </td>
@@ -301,11 +300,28 @@
   (function () {
     const input = document.getElementById('staff-doc-search');
     let timer = null;
+    function submitSearch() {
+      clearTimeout(timer);
+      timer = null;
+      document.dispatchEvent(new CustomEvent('document-search-started'));
+      input.form.requestSubmit();
+    }
+
     input.addEventListener('input', function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { input.form.submit(); }, 450);
+      sessionStorage.setItem('documentSearchRefocus', '1');
+      document.dispatchEvent(new CustomEvent('document-search-started'));
+      timer = setTimeout(submitSearch, 350);
     });
-    if (input.value) {
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        sessionStorage.setItem('documentSearchRefocus', '1');
+        submitSearch();
+      }
+    });
+    if (input.value || sessionStorage.getItem('documentSearchRefocus') === '1') {
+      sessionStorage.removeItem('documentSearchRefocus');
       input.focus({ preventScroll: true });
       input.setSelectionRange(input.value.length, input.value.length);
     }

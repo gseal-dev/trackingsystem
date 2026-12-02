@@ -809,7 +809,7 @@
              class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Dashboard">
             <i class="bi bi-grid-fill"></i><span class="sidebar-label">Dashboard</span>
           </a>
-          <a href="{{ route('admin.documents') }}"
+          <a href="{{ route('admin.documents.types') }}"
              class="sidebar-link {{ request()->routeIs('admin.documents*') ? 'active' : '' }}" title="Documents List">
             <i class="bi bi-folder2-open"></i><span class="sidebar-label">Documents List</span>
           </a>
@@ -831,8 +831,8 @@
              class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Dashboard">
             <i class="bi bi-grid-fill"></i><span class="sidebar-label">Dashboard</span>
           </a>
-          <a href="{{ route('staff.documents') }}"
-             class="sidebar-link {{ request()->routeIs('staff.documents') ? 'active' : '' }}" title="Documents List">
+          <a href="{{ route('staff.documents.types') }}"
+             class="sidebar-link {{ request()->routeIs('staff.documents*') ? 'active' : '' }}" title="Documents List">
             <i class="bi bi-folder2-open"></i><span class="sidebar-label">Documents List</span>
           </a>
           <a href="{{ route('staff.document.create') }}"
@@ -1051,6 +1051,14 @@
         const targets = () => document.querySelectorAll('[data-live-refresh][id]');
         if (!targets().length) return;
         let timer = null, busy = false, lastHtml = {};
+        let refreshVersion = 0, documentSearchPending = false;
+        document.addEventListener('document-search-started', function () {
+          refreshVersion++;
+          documentSearchPending = true;
+        });
+        window.addEventListener('pageshow', function () {
+          documentSearchPending = false;
+        });
         function userIsBusy() {
           if (document.querySelector('.modal.show')) return true;
           const el = document.activeElement;
@@ -1058,19 +1066,23 @@
                     /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
         }
         async function refresh() {
-          if (busy || document.hidden || userIsBusy()) return;
+          if (busy || document.hidden || documentSearchPending || userIsBusy()) return;
           busy = true;
+          const requestVersion = refreshVersion;
           try {
             const res = await fetch(window.location.href, {
               headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
               credentials: 'same-origin',
               cache: 'no-store'
             });
+            if (requestVersion !== refreshVersion || documentSearchPending) return;
             if (!res.ok || res.redirected && new URL(res.url).pathname.startsWith('/login')) {
               if (res.status === 401 || res.status === 419 || res.redirected) window.location.reload();
               return;
             }
-            const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            const html = await res.text();
+            if (requestVersion !== refreshVersion || documentSearchPending) return;
+            const doc = new DOMParser().parseFromString(html, 'text/html');
             let changed = false;
             targets().forEach(function (el) {
               const fresh = doc.getElementById(el.id);

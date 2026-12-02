@@ -17,6 +17,14 @@ class DashboardController extends Controller
             case 'Admin':
                 $users = \App\Models\User::with('role')->get();
                 $totalDocuments = \App\Models\Document::count();
+                $documentTypeCounts = \App\Models\Document::query()
+                    ->select('type')
+                    ->selectRaw('COUNT(*) as total')
+                    ->whereIn('type', ['incoming', 'outgoing'])
+                    ->groupBy('type')
+                    ->pluck('total', 'type');
+                $incomingDocuments = (int) $documentTypeCounts->get('incoming', 0);
+                $outgoingDocuments = (int) $documentTypeCounts->get('outgoing', 0);
                 $totalUsers = $users->count();
                 // Documents per department (one aggregate query for the chart)
                 $documentsByDept = \App\Models\Document::query()
@@ -28,7 +36,10 @@ class DashboardController extends Controller
                     return $u->role->roleName ?? 'Unassigned';
                 })->map->count();
 
-                return view('admin.dashboard', compact('totalDocuments', 'totalUsers', 'documentsByDept', 'usersByRole'));
+                return view('admin.dashboard', compact(
+                    'totalDocuments', 'incomingDocuments', 'outgoingDocuments',
+                    'totalUsers', 'documentsByDept', 'usersByRole'
+                ));
             case 'Staff':
                 return app(StaffDocumentController::class)->index(request());
             default:
@@ -41,6 +52,9 @@ class DashboardController extends Controller
     {
         return \App\Models\Document::with(['department', 'owner'])
             ->dateFilter($request->input('year'), $request->input('month'), $request->input('day'))
+            ->when(in_array($request->input('type'), ['incoming', 'outgoing'], true), function ($q) use ($request) {
+                return $q->where('type', $request->input('type'));
+            })
             ->search($request->input('q'), true)
             ->orderByDesc('documentDate')
             ->orderByDesc('created_at')

@@ -233,10 +233,9 @@
         </div>
       </div>
 
-      <!-- Equal-Width Cards Row (Changed to col-md-4 for equal 3-column layout) -->
-      <div class="row g-4 mb-4 align-items-stretch">
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-4 mb-4 align-items-stretch">
         <!-- Total Documents Card -->
-        <div class="col-12 col-md-4 d-flex">
+        <div class="col d-flex">
           <div class="metric-card w-100">
             <div class="metric-card-content">
               <div class="metric-icon-box" style="background: #f3e8ff; color: #9333ea;">
@@ -250,8 +249,36 @@
           </div>
         </div>
 
+        <div class="col d-flex">
+          <div class="metric-card w-100">
+            <div class="metric-card-content">
+              <div class="metric-icon-box" style="background: #e0f2fe; color: #0284c7;">
+                <i class="bi bi-arrow-down-left-circle-fill"></i>
+              </div>
+              <div class="metric-value" style="color: #0284c7;" id="statIncomingDocuments">{{ number_format($incomingDocuments ?? 0) }}</div>
+              <div class="metric-sub">(Incoming)</div>
+              <div class="metric-title">Incoming Documents</div>
+              <div class="metric-desc">All incoming records</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col d-flex">
+          <div class="metric-card w-100">
+            <div class="metric-card-content">
+              <div class="metric-icon-box" style="background: #ffedd5; color: #ea3a14;">
+                <i class="bi bi-arrow-up-right-circle-fill"></i>
+              </div>
+              <div class="metric-value" style="color: #ea3a14;" id="statOutgoingDocuments">{{ number_format($outgoingDocuments ?? 0) }}</div>
+              <div class="metric-sub">(Outgoing)</div>
+              <div class="metric-title">Outgoing Documents</div>
+              <div class="metric-desc">All outgoing records</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Total Users Card -->
-        <div class="col-12 col-md-4 d-flex">
+        <div class="col d-flex">
           <div class="metric-card w-100">
             <div class="metric-card-content">
               <div class="metric-icon-box" style="background: #e0f2fe; color: #0284c7;">
@@ -265,7 +292,7 @@
           </div>
         </div>
 
-         <div class="col-12 col-md-4 d-flex">
+         <div class="col d-flex">
           <div class="p-4 border rounded-4 bg-white shadow-sm chart-card w-100">
             <h5 class="fw-bold mb-3 text-dark">
               <i class="bi bi-pie-chart-fill me-2 text-success"></i> Documents by Department
@@ -283,7 +310,7 @@
         <h5 class="quick-title"><i class="bi bi-lightning-charge-fill"></i> Quick Access</h5>
         <div class="row g-3">
           <div class="col-12 col-md-3">
-            <a href="{{ route('admin.documents') }}" class="quick-btn" id="quickDocuments">
+            <a href="{{ route('admin.documents.types') }}" class="quick-btn" id="quickDocuments">
               <span class="quick-icon"><i class="bi bi-folder2-open"></i></span>
               <span>Documents</span>
             </a>

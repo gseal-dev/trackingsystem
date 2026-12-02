@@ -60,6 +60,15 @@ Route::middleware(['auth', 'role:Admin'])->group(function () {
     Route::post('/admin/user-management/{type}/reset-password/{user}', [UserManagementController::class, 'resetPassword'])->name('admin.userManagement.resetPassword');
 
     // Documents list (admin-only page)
+    Route::get('/admin/documents/types', function () {
+        $incomingCount = \App\Models\Document::where('type', 'incoming')->count();
+        $outgoingCount = \App\Models\Document::where('type', 'outgoing')->count();
+        return view('documents.type-selector', [
+            'listRoute' => 'admin.documents',
+            'incomingCount' => $incomingCount,
+            'outgoingCount' => $outgoingCount,
+        ]);
+    })->name('admin.documents.types');
     Route::get('/admin/documents', [DashboardController::class, 'documents'])->name('admin.documents');
 
     // Save the default password applied to newly created users
@@ -75,8 +84,23 @@ Route::middleware(['auth', 'ensure-password-changed'])->group(function () {
 
     // Staff
     Route::get('/documents/{document}/download', [StaffDocumentController::class, 'download'])->name('document.download');
+    Route::get('/documents/{document}/view', [StaffDocumentController::class, 'view'])->name('document.view');
     Route::get('/staff/history', [StaffDocumentController::class, 'history'])->name('staff.history');
     Route::get('/staff/history/export', [StaffDocumentController::class, 'exportHistory'])->name('staff.history.export');
+    Route::get('/staff/documents/types', function () {
+        $departmentId = auth()->user()->departmentID;
+        $incomingCount = \App\Models\Document::when($departmentId, function ($query) use ($departmentId) {
+            return $query->where('currentDepartmentID', $departmentId);
+        })->where('type', 'incoming')->count();
+        $outgoingCount = \App\Models\Document::when($departmentId, function ($query) use ($departmentId) {
+            return $query->where('currentDepartmentID', $departmentId);
+        })->where('type', 'outgoing')->count();
+        return view('documents.type-selector', [
+            'listRoute' => 'staff.documents',
+            'incomingCount' => $incomingCount,
+            'outgoingCount' => $outgoingCount,
+        ]);
+    })->name('staff.documents.types');
     Route::get('/staff/documents', [StaffDocumentController::class, 'documents'])->name('staff.documents');
     Route::get('/staff/documents/create', [StaffDocumentController::class, 'create'])->name('staff.document.create');
     Route::post('/staff/documents/create', [StaffDocumentController::class, 'store'])->name('staff.document.store');

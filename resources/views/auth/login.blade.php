@@ -32,6 +32,12 @@
         <p class="text-muted" style="font-size: 0.9rem; margin: 0;">Log in to your account to continue</p>
       </div>
 
+      @if(request()->boolean('expired'))
+        <div class="alert alert-warning text-start py-2 px-3 mb-4 rounded-4" style="font-size: 0.85rem;" role="status">
+          Your login session expired. Please enter your credentials again.
+        </div>
+      @endif
+
       @if($errors->any())
         <div class="alert alert-danger text-start py-2 px-3 mb-4 rounded-4" style="font-size: 0.85rem;"
              id="loginError"

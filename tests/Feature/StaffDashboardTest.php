@@ -47,17 +47,23 @@ class StaffDashboardTest extends TestCase
         ]);
     }
 
-    private function upload(User $owner, string $createdAtUtc = '2026-10-05 02:00:00', bool $deleted = false): Document
+    private function upload(
+        User $owner,
+        string $createdAtUtc = '2026-10-05 02:00:00',
+        bool $deleted = false,
+        string $type = 'incoming',
+        string $departmentName = 'Engineering Division'
+    ): Document
     {
         static $n = 0;
         $n++;
-        $dep = Department::firstOrCreate(['depName' => 'Engineering Division'], ['description' => 'x']);
+        $dep = Department::firstOrCreate(['depName' => $departmentName], ['description' => 'x']);
 
         $doc = Document::create([
             'documentId' => (string) Str::uuid(), 'documentNo' => "DOC-$n", 'documentTitle' => "Title $n",
             'title' => "Subject $n", 'description' => "Subject $n",
             'documentDate' => '2026-10-01', 'ownerID' => $owner->userID,
-            'currentDepartmentID' => $dep->depID, 'filePath' => "documents/f$n.pdf",
+            'currentDepartmentID' => $dep->depID, 'filePath' => "documents/f$n.pdf", 'type' => $type,
         ]);
         Document::where('documentId', $doc->documentId)->update(['created_at' => $createdAtUtc]);
         if ($deleted) {
@@ -117,7 +123,7 @@ class StaffDashboardTest extends TestCase
         $this->assertSame(1, $this->stat($html, 'statMyUploadsMonth'));
     }
 
-    public function test_all_three_stats_sit_in_a_single_row(): void
+    public function test_all_five_stats_sit_in_a_single_row(): void
     {
         $html = $this->actingAs($this->staff)->get('/dashboard')->getContent();
 
@@ -127,12 +133,29 @@ class StaffDashboardTest extends TestCase
         $this->assertGreaterThan($start, $end);
         $row = substr($html, $start, $end - $start);
 
-        $this->assertSame(3, substr_count($row, 'class="metric-card"'));
-        $this->assertSame(3, substr_count($row, 'class="col-12 col-md-4"'));   // 3 x 4 = one 12-column row
-        $this->assertSame(1, substr_count($row, 'class="row g-4 mb-4"'));      // a single row
-        foreach (['Department Documents', 'My Uploads', 'Uploaded This Month'] as $title) {
+        $this->assertSame(5, substr_count($row, 'class="metric-card"'));
+        $this->assertSame(5, substr_count($row, 'class="col"'));
+        $this->assertSame(1, substr_count($row, 'class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-4 mb-4"'));
+        foreach (['Department Documents', 'Incoming Documents', 'Outgoing Documents', 'My Uploads', 'Uploaded This Month'] as $title) {
             $this->assertStringContainsString($title, $row);
         }
+    }
+
+    public function test_incoming_and_outgoing_counts_follow_department_visibility(): void
+    {
+        $department = Department::firstOrCreate(
+            ['depName' => 'Engineering Division'],
+            ['description' => 'Engineering Division']
+        );
+        $this->staff->update(['departmentID' => $department->depID]);
+
+        $this->upload($this->staff, type: 'incoming');
+        $this->upload($this->staff, type: 'outgoing');
+        $this->upload($this->otherStaff, type: 'outgoing', departmentName: 'Finance');
+
+        $html = $this->actingAs($this->staff)->get('/dashboard')->assertOk()->getContent();
+        $this->assertSame(1, $this->stat($html, 'statIncomingDocuments'));
+        $this->assertSame(1, $this->stat($html, 'statOutgoingDocuments'));
     }
 
     public function test_quick_access_sits_below_the_stats_and_links_to_settings(): void

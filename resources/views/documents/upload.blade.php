@@ -19,6 +19,7 @@
   .up-input.is-invalid { border-color: rgb(0, 18, 83); background-image: none; }
   .up-help { margin-top: 0.25rem; color: #6b7280; font-size: 0.68rem; }
   .up-error { margin-top: 0.25rem; color: rgb(0, 18, 83); font-size: 0.75rem; font-weight: 600; }
+  .document-type-value { color: #001253; font-size: 0.9rem; font-weight: 700; }
 
   /* drag & drop zone: the real file input sits invisibly on top, so click and drop both work */
   .up-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 150px; padding: 1.75rem 1rem; text-align: center; background: #fff5f4; border: 1.5px dashed #ee7068; border-radius: 6px; transition: background 0.15s, border-color 0.15s; }
@@ -52,7 +53,6 @@
     <form method="POST" action="{{ route('staff.document.store') }}" enctype="multipart/form-data" id="uploadForm">
       @csrf
       <div class="upload-body">
-
         <div class="up-section"><i class="bi bi-file-earmark-text-fill"></i> Document Information</div>
 
         <div class="row g-3">
@@ -85,6 +85,13 @@
                    class="up-input @error('documentDate') is-invalid @enderror"
                    value="{{ old('documentDate', now()->timezone(\App\Models\Document::DISPLAY_TIMEZONE)->format('Y-m-d')) }}" required>
             @error('documentDate') <div class="up-error">{{ $message }}</div> @else <div class="up-help">The original date this document was created.</div> @enderror
+          </div>
+
+          <div class="col-md-6">
+            <label class="up-label" for="type">Document Type <span class="req">*</span></label>
+            <input type="hidden" id="type" name="type" value="{{ old('type', $type) }}">
+            <div class="document-type-value">{{ ucfirst(old('type', $type)) }}</div>
+            @error('type') <div class="up-error">{{ $message }}</div> @enderror
           </div>
 
           <div class="col-12">
@@ -163,8 +170,8 @@
       const file = input.files[0];
       if (!file) { reset(); return; }
 
-      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-      if (!isPdf) { reset(); showError('Only PDF files can be uploaded.'); return; }
+      const isAllowedType = /\.pdf$/i.test(file.name);
+      if (!isAllowedType) { reset(); showError('Choose a PDF file.'); return; }
       if (file.size > MAX_BYTES) { reset(); showError('That file is too large. The maximum size is 10MB.'); return; }
 
       showError('');

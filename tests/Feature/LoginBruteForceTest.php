@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Session\TokenMismatchException;
 use Tests\TestCase;
 
 class LoginBruteForceTest extends TestCase
@@ -31,6 +34,21 @@ class LoginBruteForceTest extends TestCase
     private function login(array $data)
     {
         return $this->post('/login', $data);
+    }
+
+    public function test_expired_login_form_redirects_to_a_fresh_login_page(): void
+    {
+        $response = app(ExceptionHandler::class)->render(
+            HttpRequest::create('/login', 'POST'),
+            new TokenMismatchException()
+        );
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(route('login', ['expired' => 1]), $response->headers->get('Location'));
+
+        $this->get(route('login', ['expired' => 1]))
+            ->assertOk()
+            ->assertSee('Your login session expired. Please enter your credentials again.');
     }
 
     /** An unknown username yields the same generic message as any other login failure. */

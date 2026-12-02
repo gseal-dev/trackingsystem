@@ -174,10 +174,10 @@
           </div>
         </div>
 
-        <!-- Summary Metric Cards: all three in a single row -->
+        <!-- Summary Metric Cards -->
         @php $totalDeptDocs = $totalDocuments ?? 0; @endphp
-        <div class="row g-4 mb-4">
-          <div class="col-12 col-md-4">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-4 mb-4">
+          <div class="col">
             <div class="metric-card">
               <div class="metric-card-content">
                 <div class="metric-icon-box" style="background: #f3e8ff; color: #9333ea;">
@@ -191,7 +191,35 @@
             </div>
           </div>
 
-          <div class="col-12 col-md-4">
+          <div class="col">
+            <div class="metric-card">
+              <div class="metric-card-content">
+                <div class="metric-icon-box" style="background: #e0f2fe; color: #0284c7;">
+                  <i class="bi bi-arrow-down-left-circle-fill"></i>
+                </div>
+                <div class="metric-value" style="color: #0284c7;" id="statIncomingDocuments">{{ number_format($incomingDocuments ?? 0) }}</div>
+                <div class="metric-sub">(Incoming)</div>
+                <div class="metric-title">Incoming Documents</div>
+                <div class="metric-desc">Department incoming records</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="metric-card">
+              <div class="metric-card-content">
+                <div class="metric-icon-box" style="background: #ffedd5; color: #ea3a14;">
+                  <i class="bi bi-arrow-up-right-circle-fill"></i>
+                </div>
+                <div class="metric-value" style="color: #ea3a14;" id="statOutgoingDocuments">{{ number_format($outgoingDocuments ?? 0) }}</div>
+                <div class="metric-sub">(Outgoing)</div>
+                <div class="metric-title">Outgoing Documents</div>
+                <div class="metric-desc">Department outgoing records</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
             <div class="metric-card">
               <div class="metric-card-content">
                 <div class="metric-icon-box" style="background: #e0f2fe; color: #0284c7;">
@@ -205,7 +233,7 @@
             </div>
           </div>
 
-          <div class="col-12 col-md-4">
+          <div class="col">
             <div class="metric-card">
               <div class="metric-card-content">
                 <div class="metric-icon-box" style="background: #dcfce7; color: #16a34a;">
@@ -225,7 +253,7 @@
           <h5 class="quick-title"><i class="bi bi-lightning-charge-fill"></i> Quick Access</h5>
           <div class="row g-3">
             <div class="col-12 col-md-3">
-              <a href="{{ route('staff.documents') }}" class="quick-btn" id="quickDocuments">
+              <a href="{{ route('staff.documents.types') }}" class="quick-btn" id="quickDocuments">
                 <span class="quick-icon"><i class="bi bi-folder2-open"></i></span>
                 <span>Documents</span>
               </a>

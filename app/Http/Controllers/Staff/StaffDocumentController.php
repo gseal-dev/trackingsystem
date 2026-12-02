@@ -27,6 +27,8 @@ class StaffDocumentController extends Controller
         })->map->count();
 
         $totalDocuments = $documents->count();
+        $incomingDocuments = $documents->where('type', 'incoming')->count();
+        $outgoingDocuments = $documents->where('type', 'outgoing')->count();
 
         // Uploads made by this user only (not their department's or anyone else's)
         $myUploads = Document::where('ownerID', $user->userID)->count();
@@ -44,7 +46,8 @@ class StaffDocumentController extends Controller
         $clockTime = $now->format('g:i:s A');
 
         return view('staff.staff', compact(
-            'totalDocuments', 'monthlyCounts', 'myUploads', 'myUploadsThisMonth', 'monthLabel', 'clockDate', 'clockTime'
+            'totalDocuments', 'incomingDocuments', 'outgoingDocuments', 'monthlyCounts',
+            'myUploads', 'myUploadsThisMonth', 'monthLabel', 'clockDate', 'clockTime'
         ));
     }
 
@@ -61,6 +64,9 @@ class StaffDocumentController extends Controller
             ->dateFilter($request->input('year'), $request->input('month'), $request->input('day'))
             ->when($request->filled('department'), function ($q) use ($request) {
                 return $q->where('currentDepartmentID', $request->input('department'));
+            })
+            ->when(in_array($request->input('type'), ['incoming', 'outgoing'], true), function ($q) use ($request) {
+                return $q->where('type', $request->input('type'));
             })
             ->search($request->input('q'))
             ->orderByDesc('documentDate')
@@ -277,16 +283,38 @@ class StaffDocumentController extends Controller
 
 
     // The Upload New Document page (a page of its own, linked from the document lists)
-    public function create()
+    public function create(Request $request)
     {
         $user = auth()->user();
         $fullName = trim(($user->firstName ?? '') . ' ' . ($user->lastName ?? ''));
+
+        if (!in_array($request->query('type'), ['incoming', 'outgoing'], true)) {
+            $departmentId = $user->departmentID;
+            $incomingCount = \App\Models\Document::when(
+                $user->role?->roleName !== 'Admin' && $departmentId,
+                function ($query) use ($departmentId) {
+                    return $query->where('currentDepartmentID', $departmentId);
+                }
+            )->where('type', 'incoming')->count();
+            $outgoingCount = \App\Models\Document::when(
+                $user->role?->roleName !== 'Admin' && $departmentId,
+                function ($query) use ($departmentId) {
+                    return $query->where('currentDepartmentID', $departmentId);
+                }
+            )->where('type', 'outgoing')->count();
+
+            return view('documents.add-type-selector', [
+                'incomingCount' => $incomingCount,
+                'outgoingCount' => $outgoingCount,
+            ]);
+        }
 
         return view('documents.upload', [
             'offices' => Department::orderBy('depName')->pluck('depName'),
             'uploadedBy' => $fullName !== '' ? $fullName . ' (' . $user->username . ')' : $user->username,
             'uploadDate' => now()->timezone(Document::DISPLAY_TIMEZONE)->format('Y-m-d H:i'),
             'backRoute' => $this->listRouteFor($user),
+            'type' => $request->query('type'),
         ]);
     }
 
@@ -298,7 +326,8 @@ class StaffDocumentController extends Controller
             'fromOffice' => 'from office',
             'documentDate' => 'document date',
             'title' => 'subject',
-            'file' => 'PDF file',
+            'type' => 'document type',
+            'file' => 'file',
         ];
     }
 
@@ -315,7 +344,8 @@ class StaffDocumentController extends Controller
             'title' => 'required|string|max:255',
             'fromOffice' => 'required|string|max:255',
             'documentDate' => 'nullable|date',
-            'file' => 'required|file|mimes:pdf|max:10240',
+            'type' => 'required|in:incoming,outgoing',
+            'file' => 'required|file|mimes:pdf|extensions:pdf|max:10240',
         ], [], $this->fieldNames());
 
         $officeName = trim($request->fromOffice);
@@ -328,8 +358,16 @@ class StaffDocumentController extends Controller
         }
 
         $file = $request->file('file');
-        $fileName = Str::uuid() . '_' . $file->getClientOriginalName();
-        $filePath = $file->storeAs('documents', $fileName, 'public');
+        $fileName = $file->getClientOriginalName();
+        $filePath = $file->storeAs(
+            'documents/' . $request->input('type'),
+            Str::uuid() . '.' . $file->getClientOriginalExtension(),
+            'local'
+        );
+
+        if (! $filePath) {
+            throw new \RuntimeException('Unable to store uploaded document.');
+        }
 
         $newDoc = Document::create([
             'documentId' => (string) Str::uuid(),
@@ -339,7 +377,9 @@ class StaffDocumentController extends Controller
             'documentDate' => $request->documentDate ?? now()->toDateString(),
             'ownerID' => auth()->user()->userID,
             'currentDepartmentID' => $department->depID,
-            'filePath' => $filePath,
+            'type' => $request->input('type'),
+            'file_path' => $filePath,
+            'file_name' => $fileName,
         ]);
 
         \DB::table('document_histories')->insert([
@@ -352,7 +392,8 @@ class StaffDocumentController extends Controller
             'updated_at' => now(),
         ]);
 
-        return redirect()->route($this->listRouteFor(auth()->user()))->with('success', 'Document added successfully!');
+        return redirect()->route($this->listRouteFor(auth()->user()), ['type' => $request->input('type')])
+            ->with('success', 'Document added successfully!');
     }
 
     // Editing happens in a popup on the documents list (no separate edit page).
@@ -560,10 +601,23 @@ class StaffDocumentController extends Controller
     // Download a document's PDF with its original file name
     public function download(Document $document)
     {
-        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $diskName = $document->file_path ? 'local' : 'public';
+        $path = $document->file_path ?: $document->filePath;
+        $disk = \Illuminate\Support\Facades\Storage::disk($diskName);
 
-        abort_unless($document->filePath && $disk->exists($document->filePath), 404, 'File not found.');
+        abort_unless($path && $disk->exists($path), 404, 'File not found.');
 
-        return $disk->download($document->filePath, $document->displayFileName());
+        return $disk->download($path, $document->displayFileName());
+    }
+
+    public function view(Document $document)
+    {
+        $diskName = $document->file_path ? 'local' : 'public';
+        $path = $document->file_path ?: $document->filePath;
+        $disk = \Illuminate\Support\Facades\Storage::disk($diskName);
+
+        abort_unless($path && $disk->exists($path), 404, 'File not found.');
+
+        return $disk->response($path, $document->displayFileName());
     }
 }
