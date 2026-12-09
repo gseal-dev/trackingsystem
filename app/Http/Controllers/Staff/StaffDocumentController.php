@@ -302,6 +302,7 @@ class StaffDocumentController extends Controller
             'uploadedBy' => $fullName !== '' ? $fullName . ' (' . $user->username . ')' : $user->username,
             'uploadDate' => now()->timezone(Document::DISPLAY_TIMEZONE)->format('Y-m-d H:i'),
             'backRoute' => $this->listRouteFor($user),
+            'type' => null,
         ];
 
         $docType = $user->documentType();
@@ -313,26 +314,10 @@ class StaffDocumentController extends Controller
             return view('documents.upload', $uploadData);
         }
 
-        // Admin (and legacy plain Staff): pick the document type when none is supplied.
+        // Admin (and legacy plain Staff): show the upload form with a document-type
+        // dropdown instead of the two big incoming/outgoing buttons.
         if (!in_array($request->query('type'), ['incoming', 'outgoing'], true)) {
-            $departmentId = $user->departmentID;
-            $incomingCount = \App\Models\Document::when(
-                $departmentId,
-                function ($query) use ($departmentId) {
-                    return $query->where('currentDepartmentID', $departmentId);
-                }
-            )->where('type', 'incoming')->count();
-            $outgoingCount = \App\Models\Document::when(
-                $departmentId,
-                function ($query) use ($departmentId) {
-                    return $query->where('currentDepartmentID', $departmentId);
-                }
-            )->where('type', 'outgoing')->count();
-
-            return view('documents.add-type-selector', [
-                'incomingCount' => $incomingCount,
-                'outgoingCount' => $outgoingCount,
-            ]);
+            return view('documents.upload', $uploadData);
         }
 
         $uploadData['type'] = $request->query('type');

@@ -571,12 +571,17 @@ class AdminDashboardDocumentsTest extends TestCase
 
     // ---- Document upload without document title ----------------------------------------------
 
-    public function test_upload_page_does_not_have_document_title_field(): void
+    public function test_upload_page_shows_document_type_dropdown_instead_of_buttons(): void
     {
         foreach ([$this->admin, $this->staff] as $user) {
             $this->actingAs($user)->get(route('staff.document.create'))
-                ->assertDontSee('Document Title')
-                ->assertDontSee('name="documentTitle"', false);
+                ->assertOk()
+                ->assertSee('Upload New Document')
+                ->assertSee('Document Information')
+                ->assertSee('<select', false)
+                ->assertSee('name="type"', false)
+                ->assertSee('Incoming')
+                ->assertSee('Outgoing');
         }
     }
 

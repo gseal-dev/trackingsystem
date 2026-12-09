@@ -92,8 +92,17 @@
 
           <div class="col-md-6">
             <label class="up-label" for="type">Document Type <span class="req">*</span></label>
-            <input type="hidden" id="type" name="type" value="{{ old('type', $type) }}">
-            <div class="document-type-value">{{ ucfirst(old('type', $type)) }}</div>
+            @if($type)
+                <!-- Type is locked by staff role (Incoming / Outgoing only) -->
+                <input type="hidden" id="type" name="type" value="{{ $type }}">
+                <div class="document-type-value">{{ ucfirst($type) }}</div>
+            @else
+                <select id="type" name="type" class="form-select add-user-input" required style="width: 100%; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #000; padding: 0.5rem 0.75rem; font-size: 0.925rem;">
+                    <option value="" disabled {{ old('type') ? '' : 'selected' }}>Select Document Type</option>
+                    <option value="incoming" {{ old('type') === 'incoming' ? 'selected' : '' }}>Incoming</option>
+                    <option value="outgoing" {{ old('type') === 'outgoing' ? 'selected' : '' }}>Outgoing</option>
+                </select>
+            @endif
             @error('type') <div class="up-error">{{ $message }}</div> @enderror
           </div>
 
