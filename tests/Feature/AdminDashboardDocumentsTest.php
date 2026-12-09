@@ -92,6 +92,21 @@ class AdminDashboardDocumentsTest extends TestCase
         $this->assertStringNotContainsString('id="documentEditBtn"', $html);
     }
 
+    public function test_document_lists_show_upload_date_and_time_in_manila_timezone(): void
+    {
+        $document = $this->makeDocument('D-TIME', 'Timestamped document');
+        Document::where('documentId', $document->documentId)->update([
+            'created_at' => '2026-10-13 06:35:07',
+        ]);
+
+        foreach ([$this->admin, $this->staff] as $user) {
+            $this->actingAs($user)
+                ->get(route($user->role->roleName === 'Admin' ? 'admin.documents' : 'staff.documents'))
+                ->assertOk()
+                ->assertSee('October 13, 2026 at 02:35 PM');
+        }
+    }
+
     public function test_admin_sees_documents_from_every_department_and_uploader(): void
     {
         $this->makeDocument('D-1', 'Eng doc', 'Engineering Division');

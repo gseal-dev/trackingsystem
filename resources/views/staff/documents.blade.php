@@ -263,7 +263,7 @@
                     <td>{{ $document->title }}</td>
                     <td>{{ $uploader }}</td>
                     <td class="text-muted">{{ $document->documentDate ? \Carbon\Carbon::parse($document->documentDate)->format('F d, Y') : $document->created_at?->format('F d, Y') }}</td>
-                    <td class="text-muted">{{ $document->created_at ? \Carbon\Carbon::parse($document->created_at)->format('F d, Y') : '-' }}</td>
+                    <td class="text-muted">{{ $document->created_at ? $document->created_at->copy()->timezone(\App\Models\Document::DISPLAY_TIMEZONE)->format('F d, Y \a\t h:i A') : '-' }}</td>
                     <td>
                       <div class="actions-cell justify-content-end">
                         <button type="button" class="btn-action" title="View details" data-doc-view="{{ json_encode($document->viewData()) }}">
