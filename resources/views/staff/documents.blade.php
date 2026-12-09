@@ -131,8 +131,8 @@
         <!-- Section Header with Title and Export Button -->
         <div class="section-header d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
           <div class="d-flex flex-column gap-1">
-            <h2 class="section-subtitle mb-1">Documents</h2>
-            <p class="text-muted mb-0 small">Add and delete documents</p>
+            <h2 class="section-subtitle mb-1">Documents <span class="badge bg-primary">{{ ucfirst($docType ?? 'All') }}</span></h2>
+            <p class="text-muted mb-0 small">Add documents</p>
           </div>
           <div class="d-flex gap-2 align-items-center">
             <a href="{{ route('staff.documents.export', request()->only(['q', 'date_from', 'date_to', 'department', 'type'])) }}" class="btn btn-outline-success fw-bold px-3 py-2 rounded-2 d-inline-flex align-items-center gap-2" id="export-documents-btn" style="border-width: 2px;" title="Exports every document matching the current filters">

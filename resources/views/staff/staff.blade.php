@@ -253,7 +253,7 @@
           <h5 class="quick-title"><i class="bi bi-lightning-charge-fill"></i> Quick Access</h5>
           <div class="row g-3">
             <div class="col-12 col-md-3">
-              <a href="{{ route('staff.documents.types') }}" class="quick-btn" id="quickDocuments">
+              <a href="{{ route('staff.documents') }}" class="quick-btn" id="quickDocuments">
                 <span class="quick-icon"><i class="bi bi-folder2-open"></i></span>
                 <span>Documents</span>
               </a>

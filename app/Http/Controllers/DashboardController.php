@@ -13,6 +13,11 @@ class DashboardController extends Controller
         $user = auth()->user();
         $role = $user->role ? $user->role->roleName : null;
 
+        // Any staff variant (Staff Incoming / Staff Outgoing) reaches the staff dashboard.
+        if (str_starts_with($role, 'Staff')) {
+            return app(StaffDocumentController::class)->index(request());
+        }
+
         switch ($role) {
             case 'Admin':
                 $users = \App\Models\User::with('role')->get();
@@ -40,8 +45,6 @@ class DashboardController extends Controller
                     'totalDocuments', 'incomingDocuments', 'outgoingDocuments',
                     'totalUsers', 'documentsByDept', 'usersByRole'
                 ));
-            case 'Staff':
-                return app(StaffDocumentController::class)->index(request());
             default:
                 abort(403, 'Unauthorized or role not set.');
         }

@@ -27,8 +27,8 @@ class StaffDashboardTest extends TestCase
         // Tuesday 13 October 2026, 2:35:07 PM in the Philippines (06:35:07 UTC)
         Carbon::setTestNow('2026-10-13 06:35:07');
 
-        $this->staff = $this->makeUser('Staff', 'maria');
-        $this->otherStaff = $this->makeUser('Staff', 'jose');
+        $this->staff = $this->makeUser('Staff Incoming', 'maria');
+        $this->otherStaff = $this->makeUser('Staff Outgoing', 'jose');
         $this->admin = $this->makeUser('Admin', 'boss');
     }
 

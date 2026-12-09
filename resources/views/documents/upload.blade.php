@@ -48,6 +48,9 @@
   <div class="upload-card">
     <div class="upload-header">
       <i class="bi bi-cloud-arrow-up-fill"></i> Upload New Document
+      @if($type)
+        <span class="badge bg-primary ms-auto">{{ ucfirst($type) }}</span>
+      @endif
     </div>
 
     <form method="POST" action="{{ route('staff.document.store') }}" enctype="multipart/form-data" id="uploadForm">

@@ -56,17 +56,23 @@ class StaffDocumentController extends Controller
     {
         $user = auth()->user();
 
+        // Staff see only the document type their role is scoped to; Admin may filter by type.
+        $type = $user->documentType();
+        if (! $type && in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
+            $type = $request->input('type');
+        }
+
         return Document::with(['department', 'owner'])
             ->when($user->departmentID, function ($q) use ($user) {
                 return $q->where('currentDepartmentID', $user->departmentID);
+            })
+            ->when($type, function ($q) use ($type) {
+                return $q->where('type', $type);
             })
             ->dateRange($request->input('date_from'), $request->input('date_to'))
             ->dateFilter($request->input('year'), $request->input('month'), $request->input('day'))
             ->when($request->filled('department'), function ($q) use ($request) {
                 return $q->where('currentDepartmentID', $request->input('department'));
-            })
-            ->when(in_array($request->input('type'), ['incoming', 'outgoing'], true), function ($q) use ($request) {
-                return $q->where('type', $request->input('type'));
             })
             ->search($request->input('q'))
             ->orderByDesc('documentDate')
@@ -87,7 +93,10 @@ class StaffDocumentController extends Controller
 
         $departments = Department::all();
 
-        return view('staff.documents', compact('documents', 'departments'));
+        // The type this view is scoped to (null for Admin, 'incoming'/'outgoing' for staff).
+        $docType = auth()->user()->documentType();
+
+        return view('staff.documents', compact('documents', 'departments', 'docType'));
     }
 
     /** CSV of every document matching the current filters (not only the page on screen). */
@@ -288,16 +297,33 @@ class StaffDocumentController extends Controller
         $user = auth()->user();
         $fullName = trim(($user->firstName ?? '') . ' ' . ($user->lastName ?? ''));
 
+        $uploadData = [
+            'offices' => Department::orderBy('depName')->pluck('depName'),
+            'uploadedBy' => $fullName !== '' ? $fullName . ' (' . $user->username . ')' : $user->username,
+            'uploadDate' => now()->timezone(Document::DISPLAY_TIMEZONE)->format('Y-m-d H:i'),
+            'backRoute' => $this->listRouteFor($user),
+        ];
+
+        $docType = $user->documentType();
+
+        // Role-scoped staff: upload is locked to their document type, no picker.
+        if ($docType) {
+            $uploadData['type'] = $docType;
+
+            return view('documents.upload', $uploadData);
+        }
+
+        // Admin (and legacy plain Staff): pick the document type when none is supplied.
         if (!in_array($request->query('type'), ['incoming', 'outgoing'], true)) {
             $departmentId = $user->departmentID;
             $incomingCount = \App\Models\Document::when(
-                $user->role?->roleName !== 'Admin' && $departmentId,
+                $departmentId,
                 function ($query) use ($departmentId) {
                     return $query->where('currentDepartmentID', $departmentId);
                 }
             )->where('type', 'incoming')->count();
             $outgoingCount = \App\Models\Document::when(
-                $user->role?->roleName !== 'Admin' && $departmentId,
+                $departmentId,
                 function ($query) use ($departmentId) {
                     return $query->where('currentDepartmentID', $departmentId);
                 }
@@ -309,13 +335,9 @@ class StaffDocumentController extends Controller
             ]);
         }
 
-        return view('documents.upload', [
-            'offices' => Department::orderBy('depName')->pluck('depName'),
-            'uploadedBy' => $fullName !== '' ? $fullName . ' (' . $user->username . ')' : $user->username,
-            'uploadDate' => now()->timezone(Document::DISPLAY_TIMEZONE)->format('Y-m-d H:i'),
-            'backRoute' => $this->listRouteFor($user),
-            'type' => $request->query('type'),
-        ]);
+        $uploadData['type'] = $request->query('type');
+
+        return view('documents.upload', $uploadData);
     }
 
     // Names shown in validation messages ("The reference number has already been taken.")

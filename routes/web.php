@@ -87,21 +87,12 @@ Route::middleware(['auth', 'ensure-password-changed'])->group(function () {
     Route::get('/documents/{document}/view', [StaffDocumentController::class, 'view'])->name('document.view');
     Route::get('/staff/history', [StaffDocumentController::class, 'history'])->name('staff.history');
     Route::get('/staff/history/export', [StaffDocumentController::class, 'exportHistory'])->name('staff.history.export');
-    Route::get('/staff/documents/types', function () {
-        $departmentId = auth()->user()->departmentID;
-        $incomingCount = \App\Models\Document::when($departmentId, function ($query) use ($departmentId) {
-            return $query->where('currentDepartmentID', $departmentId);
-        })->where('type', 'incoming')->count();
-        $outgoingCount = \App\Models\Document::when($departmentId, function ($query) use ($departmentId) {
-            return $query->where('currentDepartmentID', $departmentId);
-        })->where('type', 'outgoing')->count();
-        return view('documents.type-selector', [
-            'listRoute' => 'staff.documents',
-            'incomingCount' => $incomingCount,
-            'outgoingCount' => $outgoingCount,
-        ]);
-    })->name('staff.documents.types');
+    // Staff goes straight to their type-scoped document list (no incoming/outgoing picker).
     Route::get('/staff/documents', [StaffDocumentController::class, 'documents'])->name('staff.documents');
+    Route::get('/staff/documents/types', function () {
+        $type = auth()->user()->documentType() ?? 'incoming';
+        return redirect()->route('staff.documents', ['type' => $type]);
+    })->name('staff.documents.types');
     Route::get('/staff/documents/create', [StaffDocumentController::class, 'create'])->name('staff.document.create');
     Route::post('/staff/documents/create', [StaffDocumentController::class, 'store'])->name('staff.document.store');
 

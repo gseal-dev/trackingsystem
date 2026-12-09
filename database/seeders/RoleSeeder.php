@@ -24,6 +24,20 @@ class RoleSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
+            [
+                'roleID' => 3,
+                'roleName' => 'Staff Incoming',
+                'description' => 'Handles incoming documents only',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'roleID' => 4,
+                'roleName' => 'Staff Outgoing',
+                'description' => 'Handles outgoing documents only',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ];
 
         // Use upsert to avoid duplicates on re-seeding

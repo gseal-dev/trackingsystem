@@ -794,7 +794,10 @@
       <div class="header-banner-stripe"></div>
     </header>
     @auth
-    @php $role = auth()->user()->role?->roleName; @endphp
+    @php
+      $role = auth()->user()->role?->roleName;
+      $isStaff = filled($role) && str_starts_with($role, 'Staff');
+    @endphp
     <aside class="app-sidebar" id="appSidebar">
       <div class="sidebar-top">
         <button type="button" class="sidebar-toggle" id="sidebarToggle"
@@ -826,12 +829,12 @@
             <i class="bi bi-shield-check"></i><span class="sidebar-label">Security History</span>
           </a>
           
-        @elseif($role === 'Staff')
+        @elseif($isStaff)
           <a href="{{ route('dashboard') }}"
              class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Dashboard">
             <i class="bi bi-grid-fill"></i><span class="sidebar-label">Dashboard</span>
           </a>
-          <a href="{{ route('staff.documents.types') }}"
+          <a href="{{ route('staff.documents') }}"
              class="sidebar-link {{ request()->routeIs('staff.documents*') ? 'active' : '' }}" title="Documents List">
             <i class="bi bi-folder2-open"></i><span class="sidebar-label">Documents List</span>
           </a>
@@ -846,7 +849,7 @@
         @endif
       </div>
       <div class="sidebar-footer">
-        @if($role === 'Staff')
+        @if($isStaff)
           <a href="{{ route('staff.settings') }}"
              class="sidebar-user sidebar-profile {{ request()->routeIs('staff.settings*') ? 'active' : '' }}" title="Account Settings">
             <i class="bi bi-person-circle"></i>

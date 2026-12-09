@@ -16,10 +16,17 @@ class EnsureRole
     {
         $role = $request->user()?->role?->roleName;
 
-        if (! $role || ! in_array($role, $roles, true)) {
+        if (! $role) {
             abort(403, 'You do not have permission to do this.');
         }
 
-        return $next($request);
+        // "Staff" matches any staff variant (Staff, Staff Incoming, Staff Outgoing).
+        foreach ($roles as $required) {
+            if ($role === $required || ($required === 'Staff' && str_starts_with($role, 'Staff'))) {
+                return $next($request);
+            }
+        }
+
+        abort(403, 'You do not have permission to do this.');
     }
 }

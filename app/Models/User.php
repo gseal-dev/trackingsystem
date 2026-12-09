@@ -89,4 +89,20 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Role::class, 'roleID', 'roleID');
     }
+
+    /** The document type this user is scoped to, or null when they see all types. */
+    public function documentType(): ?string
+    {
+        return match ($this->role?->roleName) {
+            'Staff Incoming' => 'incoming',
+            'Staff Outgoing' => 'outgoing',
+            default => null,
+        };
+    }
+
+    /** Whether this user is any kind of staff (handles incoming or outgoing documents). */
+    public function isStaff(): bool
+    {
+        return filled($this->role?->roleName) && str_starts_with($this->role?->roleName, 'Staff');
+    }
 }
