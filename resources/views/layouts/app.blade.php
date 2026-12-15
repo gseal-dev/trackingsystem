@@ -823,7 +823,7 @@
              class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Dashboard">
             <i class="bi bi-grid-fill"></i><span class="sidebar-label">Dashboard</span>
           </a>
-          <a href="{{ route('admin.documents.types') }}"
+          <a href="{{ route('admin.documents') }}"
              class="sidebar-link {{ request()->routeIs('admin.documents*') ? 'active' : '' }}" title="Documents List">
             <i class="bi bi-folder2-open"></i><span class="sidebar-label">Documents List</span>
           </a>

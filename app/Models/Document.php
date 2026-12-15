@@ -62,6 +62,30 @@ class Document extends Model
     }
 
     /**
+     * Filter by a specific document date (exact match on documentDate).
+     */
+    public function scopeDocumentDate(Builder $query, ?string $date = null): Builder
+    {
+        if ($date) {
+            $query->whereDate('documentDate', $date);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Filter by a specific upload date (exact match on created_at).
+     */
+    public function scopeUploadDate(Builder $query, ?string $date = null): Builder
+    {
+        if ($date) {
+            $query->whereDate('created_at', $date);
+        }
+
+        return $query;
+    }
+
+    /**
      * Filter by year / month / day of the document date
      * (falls back to the upload date for documents that have no document date).
      */

@@ -55,6 +55,8 @@ class DashboardController extends Controller
     {
         return \App\Models\Document::with(['department', 'owner'])
             ->dateFilter($request->input('year'), $request->input('month'), $request->input('day'))
+            ->documentDate($request->input('document_date'))
+            ->uploadDate($request->input('upload_date'))
             ->when(in_array($request->input('type'), ['incoming', 'outgoing'], true), function ($q) use ($request) {
                 return $q->where('type', $request->input('type'));
             })
@@ -85,7 +87,11 @@ class DashboardController extends Controller
 
         $departments = \App\Models\Department::orderBy('depName')->get();
 
-        return view('admin.documents', compact('documents', 'departments'));
+        // Specific date filters currently applied.
+        $documentDate = $request->filled('document_date') ? $request->input('document_date') : null;
+        $uploadDate = $request->filled('upload_date') ? $request->input('upload_date') : null;
+
+        return view('admin.documents', compact('documents', 'departments', 'documentDate', 'uploadDate'));
     }
 
     /** CSV of every document matching the current filters (not only the page on screen). */
