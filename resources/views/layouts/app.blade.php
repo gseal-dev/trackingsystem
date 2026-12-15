@@ -1223,6 +1223,19 @@
           });
         });
 
+        // On mobile only, close the sidebar when a nav link is clicked so it
+        // doesn't stay open after navigating to another page.
+        document.querySelectorAll('.sidebar-link').forEach(function (link) {
+          link.addEventListener('click', function () {
+            // Desktop (wider than 767.98px): keep sidebar open even after
+            // clicking a link.
+            if (window.innerWidth > 767.98) return;
+            if (body.classList.contains('sidebar-expanded')) {
+              setSidebarExpanded(false, true);
+            }
+          });
+        });
+
         if (overlay) {
           overlay.addEventListener('click', function () {
             setSidebarExpanded(false, true);
