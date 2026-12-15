@@ -1,7 +1,3 @@
-@php
-  $currentDefault = \App\Models\Setting::value('default_password') ?? '';
-@endphp
-
 <!-- Default Password Modal -->
 <div class="modal fade" id="defaultPasswordModal" tabindex="-1" aria-labelledby="defaultPasswordModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -22,7 +18,7 @@
           <div style="border-bottom: 1px solid #cbd5e1; padding-bottom: 0.75rem;">
             <label for="defaultPassword" style="display: block; margin-bottom: 0.45rem; color: #64748b; font-size: 0.875rem; font-weight: 600;">Default Password</label>
             <div class="position-relative">
-              <input type="password" id="defaultPassword" name="default_password" class="form-control add-user-input" minlength="8" maxlength="72" value="{{ old('default_password', $currentDefault) }}" placeholder="Leave blank to clear" style="min-height: 44px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0.5rem 0.75rem; font-size: 0.925rem; width: 100%;">
+              <input type="password" id="defaultPassword" name="default_password" class="form-control add-user-input" minlength="8" maxlength="72" value="" placeholder="Leave blank to clear" style="min-height: 44px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0.5rem 0.75rem; font-size: 0.925rem; width: 100%;">
               <button type="button" id="toggleDefaultPasswordBtn" class="btn btn-outline-secondary position-absolute top-50 end-0 translate-middle-y me-2" style="z-index: 10;" title="Show or hide"><i class="bi bi-eye"></i></button>
             </div>
             <div class="form-text mt-1" style="font-size: 0.875rem; color: #64748b;">Leave blank to remove the default. Users created without a typed password will need a password set manually.</div>
