@@ -68,6 +68,12 @@ class UserManagementController extends Controller
             });
         }
 
+        if (in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
+            $historiesQuery->whereHas('document', function ($q) use ($request) {
+                $q->where('type', $request->input('type'));
+            });
+        }
+
         $histories = $historiesQuery
             ->orderByDesc('created_at')
             ->orderByDesc('historyID')
@@ -146,6 +152,12 @@ class UserManagementController extends Controller
         if ($request->filled('department')) {
             $historiesQuery->whereHas('document', function ($q) use ($request) {
                 $q->where('currentDepartmentID', $request->input('department'));
+            });
+        }
+
+        if (in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
+            $historiesQuery->whereHas('document', function ($q) use ($request) {
+                $q->where('type', $request->input('type'));
             });
         }
 
