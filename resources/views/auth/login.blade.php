@@ -59,8 +59,8 @@
             required
             autofocus
           >
-          @error('login') <div class="login-error">{{ $message }}</div> @enderror
         </div>
+        <div class="login-error">{{ $errors->first('login') ?? '' }}</div>
 
         {{-- Password Field with Toggle Eye Icon --}}
         <div class="input-group-custom position-relative">

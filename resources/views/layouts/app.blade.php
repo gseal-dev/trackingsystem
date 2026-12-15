@@ -495,6 +495,7 @@
         font-size: 0.78rem;
         font-weight: 600;
         display: block;
+        min-height: 1.1rem;
       }
       textarea.form-control {
         border-radius: 20px !important;
