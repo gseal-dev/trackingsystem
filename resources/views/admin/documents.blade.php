@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Admin Documents List')
 
@@ -138,7 +138,7 @@
               @endif
               @if(request('date_from') || request('date_to'))
                 <a href="{{ route('admin.documents', array_filter(array_merge(request()->query(), ['date_from' => null, 'date_to' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
-                  <span>{{ request('date_from') ?? 'Any' }} → {{ request('date_to') ?? 'Any' }}</span>
+                  <span>{{ request('date_from') ?? 'Any' }} â†’ {{ request('date_to') ?? 'Any' }}</span>
                   <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
                 </a>
               @endif
@@ -205,16 +205,6 @@
                     <option value="{{ $dept->depID }}" {{ request('department') == $dept->depID ? 'selected' : '' }}>{{ $dept->depName }}</option>
                   @endforeach
                 </select>
-              </div>
-
-              <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted mb-1"><i class="bi bi-calendar-event me-1"></i> Doc. Date</label>
-                <input type="date" name="document_date" value="{{ request('document_date') }}" class="form-control form-control-sm">
-              </div>
-
-              <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted mb-1"><i class="bi bi-clock me-1"></i> Uploaded On</label>
-                <input type="date" name="upload_date" value="{{ request('upload_date') }}" class="form-control form-control-sm">
               </div>
 
               <div class="col-md-2">

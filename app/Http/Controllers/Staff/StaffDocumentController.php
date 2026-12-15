@@ -66,8 +66,6 @@ class StaffDocumentController extends Controller
             })
             ->dateRange($request->input('date_from'), $request->input('date_to'))
             ->dateFilter($request->input('year'), $request->input('month'), $request->input('day'))
-            ->documentDate($request->input('document_date'))
-            ->uploadDate($request->input('upload_date'))
             ->when($request->filled('department'), function ($q) use ($request) {
                 return $q->where('currentDepartmentID', $request->input('department'));
             })
@@ -93,11 +91,7 @@ class StaffDocumentController extends Controller
         // The document type filter currently applied (incoming, outgoing, or null for everything).
         $docType = in_array($request->input('type'), ['incoming', 'outgoing'], true) ? $request->input('type') : null;
 
-        // Specific date filters currently applied.
-        $documentDate = $request->filled('document_date') ? $request->input('document_date') : null;
-        $uploadDate = $request->filled('upload_date') ? $request->input('upload_date') : null;
-
-        return view('staff.documents', compact('documents', 'departments', 'docType', 'documentDate', 'uploadDate'));
+        return view('staff.documents', compact('documents', 'departments', 'docType'));
     }
 
     /** CSV of every document matching the current filters (not only the page on screen). */
@@ -153,6 +147,12 @@ class StaffDocumentController extends Controller
         if ($request->filled('department')) {
             $historiesQuery->whereHas('document', function ($q) use ($request) {
                 $q->where('currentDepartmentID', $request->input('department'));
+            });
+        }
+
+        if (in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
+            $historiesQuery->whereHas('document', function ($q) use ($request) {
+                $q->where('type', $request->input('type'));
             });
         }
 
@@ -272,6 +272,12 @@ class StaffDocumentController extends Controller
         if ($request->filled('department')) {
             $historiesQuery->whereHas('document', function ($q) use ($request) {
                 $q->where('currentDepartmentID', $request->input('department'));
+            });
+        }
+
+        if (in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
+            $historiesQuery->whereHas('document', function ($q) use ($request) {
+                $q->where('type', $request->input('type'));
             });
         }
 

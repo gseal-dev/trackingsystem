@@ -135,7 +135,7 @@
             <p class="text-muted mb-0 small">Add documents</p>
           </div>
           <div class="d-flex gap-2 align-items-center">
-            <a href="{{ route('staff.documents.export', request()->only(['q', 'date_from', 'date_to', 'department', 'type', 'document_date', 'upload_date'])) }}" class="btn btn-outline-success fw-bold px-3 py-2 rounded-2 d-inline-flex align-items-center gap-2" id="export-documents-btn" style="border-width: 2px;" title="Exports every document matching the current filters">
+            <a href="{{ route('staff.documents.export', request()->only(['q', 'date_from', 'date_to', 'department', 'type'])) }}" class="btn btn-outline-success fw-bold px-3 py-2 rounded-2 d-inline-flex align-items-center gap-2" id="export-documents-btn" style="border-width: 2px;" title="Exports every document matching the current filters">
               <i class="bi bi-file-earmark-spreadsheet"></i>
               <span>Export Excel</span>
             </a>
@@ -144,7 +144,7 @@
 
         {{-- Active filter chips --}}
         @php
-          $hasFilters = request()->filled(['q', 'date_from', 'date_to', 'department', 'type', 'document_date', 'upload_date']);
+          $hasFilters = request()->filled(['q', 'date_from', 'date_to', 'department', 'type']);
         @endphp
 
         @if($hasFilters)
@@ -160,18 +160,6 @@
               @if(request('date_from') || request('date_to'))
                 <a href="{{ route('staff.documents', array_filter(array_merge(request()->query(), ['date_from' => null, 'date_to' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
                   <span>{{ request('date_from') ?? 'Any' }} → {{ request('date_to') ?? 'Any' }}</span>
-                  <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
-                </a>
-              @endif
-              @if(request('document_date'))
-                <a href="{{ route('staff.documents', array_filter(array_merge(request()->query(), ['document_date' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
-                  <span>Doc Date: {{ e(request('document_date')) }}</span>
-                  <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
-                </a>
-              @endif
-              @if(request('upload_date'))
-                <a href="{{ route('staff.documents', array_filter(array_merge(request()->query(), ['upload_date' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
-                  <span>Uploaded: {{ e(request('upload_date')) }}</span>
                   <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
                 </a>
               @endif
@@ -229,16 +217,6 @@
               </div>
 
               <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted mb-1"><i class="bi bi-calendar-event me-1"></i> Doc. Date</label>
-                <input type="date" name="document_date" value="{{ request('document_date') }}" class="form-control form-control-sm">
-              </div>
-
-              <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted mb-1"><i class="bi bi-clock me-1"></i> Uploaded On</label>
-                <input type="date" name="upload_date" value="{{ request('upload_date') }}" class="form-control form-control-sm">
-              </div>
-
-              <div class="col-md-2">
                 <label class="form-label fw-bold small text-muted mb-1"><i class="bi bi-file-earmark me-1"></i> Document Type</label>
                 <select name="type" class="form-select">
                   <option value="" {{ ! request('type') ? 'selected' : '' }}>All</option>
@@ -251,7 +229,6 @@
                 <button type="submit" class="btn btn-outline-secondary w-50" style="height: 48px; border-radius: 4px;">Apply</button>
                 <a href="{{ route('staff.documents') }}" class="btn btn-outline-danger w-50 d-inline-flex align-items-center justify-content-center" style="height: 48px; border-radius: 4px;">Reset</a>
               </div>
-            </div>
 
             <!-- Rows per page helper bar -->
             <div class="d-flex align-items-center justify-content-end mt-3">
