@@ -56,18 +56,13 @@ class StaffDocumentController extends Controller
     {
         $user = auth()->user();
 
-        // Staff see only the document type their role is scoped to; Admin may filter by type.
-        $type = $user->documentType();
-        if (! $type && in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
-            $type = $request->input('type');
-        }
-
+        // Default is everything; the admin-type filter narrows to incoming or outgoing.
         return Document::with(['department', 'owner'])
             ->when($user->departmentID, function ($q) use ($user) {
                 return $q->where('currentDepartmentID', $user->departmentID);
             })
-            ->when($type, function ($q) use ($type) {
-                return $q->where('type', $type);
+            ->when(in_array($request->input('type'), ['incoming', 'outgoing'], true), function ($q) use ($request) {
+                return $q->where('type', $request->input('type'));
             })
             ->dateRange($request->input('date_from'), $request->input('date_to'))
             ->dateFilter($request->input('year'), $request->input('month'), $request->input('day'))
@@ -93,8 +88,8 @@ class StaffDocumentController extends Controller
 
         $departments = Department::all();
 
-        // The type this view is scoped to (null for Admin, 'incoming'/'outgoing' for staff).
-        $docType = auth()->user()->documentType();
+        // The document type filter currently applied (incoming, outgoing, or null for everything).
+        $docType = in_array($request->input('type'), ['incoming', 'outgoing'], true) ? $request->input('type') : null;
 
         return view('staff.documents', compact('documents', 'departments', 'docType'));
     }

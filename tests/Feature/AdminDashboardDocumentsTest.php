@@ -605,13 +605,13 @@ class AdminDashboardDocumentsTest extends TestCase
         $this->assertSame(1, preg_match('/<th>Reference Number<\/th>\s*(?:<!--.*?-->)*\s*<th>From Office<\/th>\s*(?:<!--.*?-->)*\s*<th>Subject<\/th>/s', $staff));
         $this->assertStringNotContainsString('<th>Type</th>', $staff);
         $this->assertStringNotContainsString('<th>File</th>', $staff);
-        $this->assertStringNotContainsString('<select name="type"', $staff);
+        $this->assertMatchesRegularExpression('/<select name="type"[^>]*>.*<option[^>]*value="">All<\/option>.*<option[^>]*value="incoming"[^>]*>Incoming<\/option>.*<option[^>]*value="outgoing"[^>]*>Outgoing<\/option>.*<\/select>/s', $staff, 'staff document list has the type filter');
 
         $admin = $this->actingAs($this->admin)->get('/admin/documents')->getContent();
         $this->assertSame(1, preg_match('/<th>Reference Number<\/th>\s*(?:<!--.*?-->)*\s*<th>From Office<\/th>\s*(?:<!--.*?-->)*\s*<th>Subject<\/th>/s', $admin));
         $this->assertStringNotContainsString('<th>Type</th>', $admin);
         $this->assertStringNotContainsString('<th>File</th>', $admin);
-        $this->assertStringNotContainsString('<select name="type"', $admin);
+        $this->assertMatchesRegularExpression('/<select name="type"[^>]*>.*<option[^>]*value="">All<\/option>.*<option[^>]*value="incoming"[^>]*>Incoming<\/option>.*<option[^>]*value="outgoing"[^>]*>Outgoing<\/option>.*<\/select>/s', $admin, 'admin document list has the type filter');
     }
 
     public function test_document_actions_require_login(): void

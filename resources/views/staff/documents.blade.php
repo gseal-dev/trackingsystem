@@ -144,7 +144,7 @@
 
         {{-- Active filter chips --}}
         @php
-          $hasFilters = request()->filled(['q', 'date_from', 'date_to', 'department']);
+          $hasFilters = request()->filled(['q', 'date_from', 'date_to', 'department', 'type']);
         @endphp
 
         @if($hasFilters)
@@ -167,6 +167,12 @@
                 @php $deptName = \App\Models\Department::where('depID', request('department'))->value('depName') ?? request('department'); @endphp
                 <a href="{{ route('staff.documents', array_filter(array_merge(request()->query(), ['department' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
                   <span>{{ e($deptName) }}</span>
+                  <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
+                </a>
+              @endif
+              @if(request('type'))
+                <a href="{{ route('staff.documents', array_filter(array_merge(request()->query(), ['type' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
+                  <span>{{ ucfirst(request('type')) }}</span>
                   <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
                 </a>
               @endif
@@ -207,6 +213,15 @@
                   @foreach($departments as $dept)
                     <option value="{{ $dept->depID }}" {{ request('department') == $dept->depID ? 'selected' : '' }}>{{ $dept->depName }}</option>
                   @endforeach
+                </select>
+              </div>
+
+              <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted mb-1"><i class="bi bi-file-earmark me-1"></i> Document Type</label>
+                <select name="type" class="form-select">
+                  <option value="" {{ ! request('type') ? 'selected' : '' }}>All</option>
+                  <option value="incoming" {{ request('type') === 'incoming' ? 'selected' : '' }}>Incoming</option>
+                  <option value="outgoing" {{ request('type') === 'outgoing' ? 'selected' : '' }}>Outgoing</option>
                 </select>
               </div>
 
