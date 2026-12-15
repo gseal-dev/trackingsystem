@@ -155,6 +155,7 @@ class Document extends Model
             'office' => $this->department->depName ?? '-',
             'date' => $date ? \Carbon\Carbon::parse($date)->format('F d, Y') : '-',
             'fileName' => $this->displayFileName(),
+            'type' => $this->type ?: '-',
             'uploadedBy' => $uploadedBy,
             'uploadedAt' => $this->created_at
                 ? $this->created_at->copy()->timezone(self::DISPLAY_TIMEZONE)->format('F d, Y \\a\\t h:i A')
@@ -169,6 +170,7 @@ class Document extends Model
                 'fromOffice' => $this->department->depName ?? '',
                 'title' => $this->title,
                 'documentDate' => $date ? \Carbon\Carbon::parse($date)->format('Y-m-d') : '',
+                'type' => $this->type,
             ],
             'deleteUrl' => route('staff.document.delete', $this->documentId),
         ];

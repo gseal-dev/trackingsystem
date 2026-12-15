@@ -420,6 +420,7 @@ class StaffDocumentController extends Controller
             'description' => 'nullable|string|max:1000',
             'fromOffice' => 'required|string|max:255',
             'documentDate' => 'nullable|date',
+            'type' => 'required|in:incoming,outgoing',
         ], [], $this->fieldNames());
 
         $officeName = trim($request->fromOffice);
@@ -440,6 +441,7 @@ class StaffDocumentController extends Controller
             'description' => $request->description,
             'documentDate' => $request->documentDate ?? $document->documentDate,
             'currentDepartmentID' => $department->depID,
+            'type' => $request->type,
         ];
 
         $document->update($updateData);

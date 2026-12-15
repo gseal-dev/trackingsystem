@@ -897,7 +897,7 @@
     @auth
     @php
       $role = auth()->user()->role?->roleName;
-      $isStaff = filled($role) && str_starts_with($role, 'Staff');
+      $isStaff = filled($role) && in_array($role, \App\Models\User::STAFF_ROLES, true);
     @endphp
       <aside class="app-sidebar" id="appSidebar">
         <div class="sidebar-top">

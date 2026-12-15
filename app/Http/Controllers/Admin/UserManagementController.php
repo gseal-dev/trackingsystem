@@ -31,7 +31,7 @@ class UserManagementController extends Controller
             return redirect()->to($users->url($users->lastPage()));
         }
 
-        $roles = Role::whereIn('roleName', ['Admin', 'Staff', 'Staff Incoming', 'Staff Outgoing'])->orderBy('roleName')->get();
+        $roles = Role::whereIn('roleName', ['Admin', 'Staff Issuances', 'Incoming', 'Outgoing'])->orderBy('roleName')->get();
         $defaultPassword = Setting::value('default_password');
         return view('admin.UserManagement.admins', compact('users', 'roles', 'defaultPassword'));
     }
@@ -215,7 +215,7 @@ class UserManagementController extends Controller
         // change it at first login so the plain-text default never persists.
         // Only staff users can reach the password-change page (staff.settings),
         // so only they are forced to change it.
-        $isStaffRole = filled($roleName) && str_starts_with($roleName, 'Staff');
+        $isStaffRole = filled($roleName) && in_array($roleName, \App\Models\User::STAFF_ROLES, true);
         $mustChange = $isStaffRole && !$request->filled('password');
 
         User::create([
@@ -227,7 +227,7 @@ class UserManagementController extends Controller
             'must_change_password' => $mustChange,
         ]);
 
-        $isStaff = filled($roleName) && str_starts_with($roleName, 'Staff');
+        $isStaff = filled($roleName) && in_array($roleName, \App\Models\User::STAFF_ROLES, true);
 
         return redirect()->route('admin.userManagement.admins')
             ->with('success', $isStaff
@@ -383,7 +383,7 @@ class UserManagementController extends Controller
 
         // Only staff users can reach the password-change page (staff.settings),
         // so only they are forced to change a default password at next login.
-        $isStaffRole = filled($user->role?->roleName) && str_starts_with($user->role->roleName, 'Staff');
+        $isStaffRole = filled($user->role?->roleName) && in_array($user->role->roleName, \App\Models\User::STAFF_ROLES, true);
         $mustChange = $isStaffRole && $usingDefault;
 
         $user->update([

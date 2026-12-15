@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,9 +21,9 @@ class EnsureRole
             abort(403, 'You do not have permission to do this.');
         }
 
-        // "Staff" matches any staff variant (Staff, Staff Incoming, Staff Outgoing).
+        // "Staff" matches any staff variant (Staff Issuances, Incoming, Outgoing).
         foreach ($roles as $required) {
-            if ($role === $required || ($required === 'Staff' && str_starts_with($role, 'Staff'))) {
+            if ($role === $required || ($required === 'Staff' && in_array($role, User::STAFF_ROLES, true))) {
                 return $next($request);
             }
         }

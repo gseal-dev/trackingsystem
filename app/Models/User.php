@@ -90,12 +90,15 @@ class User extends Authenticatable
         return $this->belongsTo(Role::class, 'roleID', 'roleID');
     }
 
+    /** Role names that count as staff (can access staff routes and document actions). */
+    public const STAFF_ROLES = ['Staff Issuances', 'Incoming', 'Outgoing'];
+
     /** The document type this user is scoped to, or null when they see all types. */
     public function documentType(): ?string
     {
         return match ($this->role?->roleName) {
-            'Staff Incoming' => 'incoming',
-            'Staff Outgoing' => 'outgoing',
+            'Incoming' => 'incoming',
+            'Outgoing' => 'outgoing',
             default => null,
         };
     }
@@ -103,6 +106,6 @@ class User extends Authenticatable
     /** Whether this user is any kind of staff (handles incoming or outgoing documents). */
     public function isStaff(): bool
     {
-        return filled($this->role?->roleName) && str_starts_with($this->role?->roleName, 'Staff');
+        return filled($this->role?->roleName) && in_array($this->role?->roleName, self::STAFF_ROLES);
     }
 }

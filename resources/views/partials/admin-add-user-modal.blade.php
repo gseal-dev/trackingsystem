@@ -175,9 +175,9 @@
 
     // Say what the new user can do with the password, depending on the chosen role
     const HINTS = {
-      staff: 'Staff can change this password themselves after logging in (Settings).',
-      'staff incoming': 'Staff Incoming handles incoming documents only. They can change this password after logging in (Settings).',
-      'staff outgoing': 'Staff Outgoing handles outgoing documents only. They can change this password after logging in (Settings).',
+      'staff issuances': 'Staff Issuances can change this password themselves after logging in (Settings).',
+      incoming: 'Incoming handles incoming documents only. They can change this password after logging in (Settings).',
+      outgoing: 'Outgoing handles outgoing documents only. They can change this password after logging in (Settings).',
       admin: 'Admins cannot change their own password from Settings. To change it later, use Edit in Users List.',
       none: 'Give this password to the new user. At least 8 characters.',
     };

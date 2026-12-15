@@ -13,8 +13,8 @@ class DashboardController extends Controller
         $user = auth()->user();
         $role = $user->role ? $user->role->roleName : null;
 
-        // Any staff variant (Staff Incoming / Staff Outgoing) reaches the staff dashboard.
-        if (str_starts_with($role, 'Staff')) {
+        // Any staff variant (Staff Issuances, Incoming, Outgoing) reaches the staff dashboard.
+        if (in_array($role, \App\Models\User::STAFF_ROLES, true)) {
             return app(StaffDocumentController::class)->index(request());
         }
 

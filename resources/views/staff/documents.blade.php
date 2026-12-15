@@ -257,6 +257,7 @@
                 <tr>
                   <th>Reference Number</th>
                   <th>From Office</th>
+                  <th>Type</th>
                   <th>Subject</th>
                   <th>Uploaded by</th>
                   <th>Date</th>
@@ -274,8 +275,9 @@
                   <tr>
                     <td class="fw-bold">{{ $document->documentNo }}</td>
                     <td>{{ $document->department->depName ?? '-' }}</td>
+                    <td class="text-uppercase">{{ $document->type ?? '-' }}</td>
                     <td>{{ $document->title }}</td>
-                    <td>{{ $uploader }}</td>
+                    <td class="text-muted">{{ $uploader }}</td>
                     <td class="text-muted">{{ $document->documentDate ? \Carbon\Carbon::parse($document->documentDate)->format('F d, Y') : $document->created_at?->format('F d, Y') }}</td>
                     <td class="text-muted">{{ $document->created_at ? $document->created_at->copy()->timezone(\App\Models\Document::DISPLAY_TIMEZONE)->format('F d, Y \a\t h:i A') : '-' }}</td>
                     <td>
@@ -288,7 +290,7 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="7" class="text-center py-5 text-muted">
+                    <td colspan="8" class="text-center py-5 text-muted">
                       <i class="bi bi-folder-x display-4 mb-3 d-block"></i>
                       No documents found.
                     </td>
