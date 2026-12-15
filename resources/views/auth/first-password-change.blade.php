@@ -35,18 +35,10 @@
       <p>Welcome, <strong>{{ $fullName ?: $username }}</strong>. Your account was created with a temporary password.</p>
     </div>
 
-    <div class="pw-banner">
+    <!-- <div class="pw-banner">
       <i class="bi bi-shield-exclamation"></i>
       You must change your password before you can access any other part of the system.
-    </div>
-
-    @if($errors->any())
-      <div class="alert alert-danger text-start py-2 px-3 rounded-4 mb-3" style="font-size: 0.85rem;">
-        @foreach($errors->all() as $error)
-          <div>{{ $error }}</div>
-        @endforeach
-      </div>
-    @endif
+    </div> -->
 
     <form method="POST" action="{{ route('staff.first-password-change.update') }}" autocomplete="off">
       @csrf

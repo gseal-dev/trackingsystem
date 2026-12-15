@@ -97,7 +97,7 @@
                 <input type="hidden" id="type" name="type" value="{{ $type }}">
                 <div class="document-type-value">{{ ucfirst($type) }}</div>
             @else
-                <select id="type" name="type" class="form-select add-user-input" required style="width: 100%; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #000; padding: 0.5rem 0.75rem; font-size: 0.925rem;">
+                <select id="type" name="type" class="up-input @error('type') is-invalid @enderror" required>
                     <option value="" disabled {{ old('type') ? '' : 'selected' }}>Select Document Type</option>
                     <option value="incoming" {{ old('type') === 'incoming' ? 'selected' : '' }}>Incoming</option>
                     <option value="outgoing" {{ old('type') === 'outgoing' ? 'selected' : '' }}>Outgoing</option>

@@ -59,7 +59,7 @@ class LoginBruteForceTest extends TestCase
         $response->assertSessionHasErrors('login');
 
         $errors = $response->getSession()->get('errors')->getBag('default')->get('login');
-        $this->assertContains('Invalid login credentials.', $errors);
+        $this->assertContains('Password invalid.', $errors);
         $this->assertStringNotContainsString('No account found', (string) $errors[0]);
         $this->assertStringNotContainsString('Incorrect password', (string) $errors[0]);
     }
@@ -73,7 +73,7 @@ class LoginBruteForceTest extends TestCase
         $wrong = (string) $this->login(['login' => 'alice', 'password' => 'Wrong-Pass-9'])
             ->getSession()->get('errors')->getBag('default')->get('login')[0];
 
-        $this->assertSame('Invalid login credentials.', $unknown);
+        $this->assertSame('Password invalid.', $unknown);
         $this->assertSame($wrong, $unknown);
     }
 

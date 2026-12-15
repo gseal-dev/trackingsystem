@@ -38,15 +38,8 @@
         </div>
       @endif
 
-      @if($errors->any())
-        <div class="alert alert-danger text-start py-2 px-3 mb-4 rounded-4" style="font-size: 0.85rem;"
-             id="loginError"
-             data-retry-after="{{ session('login_retry_after') ? session('login_retry_after')->timestamp : '' }}">
-          @foreach($errors->all() as $error)
-            <div>{{ $error }}</div>
-          @endforeach
-        </div>
-      @endif
+      <div id="loginRetryBanner"
+           data-retry-after="{{ session('login_retry_after') ? session('login_retry_after')->timestamp : '' }}"></div>
 
       <form method="POST" action="{{ route('login') }}">
         @csrf
@@ -56,16 +49,17 @@
           <div class="icon-wrapper">
             <i class="bi bi-person"></i>
           </div>
-          <input 
-            type="text" 
-            name="login" 
-            id="login" 
-            class="input-pill" 
-            placeholder="Username or Email" 
-            value="{{ old('login') }}" 
-            required 
+          <input
+            type="text"
+            name="login"
+            id="login"
+            class="input-pill @error('login') is-invalid @enderror"
+            placeholder="Username or Email"
+            value="{{ old('login') }}"
+            required
             autofocus
           >
+          @error('login') <div class="login-error">{{ $message }}</div> @enderror
         </div>
 
         {{-- Password Field with Toggle Eye Icon --}}
@@ -74,12 +68,12 @@
             <i class="bi bi-key"></i>
           </div>
           <div class="w-100 position-relative">
-            <input 
-              type="password" 
-              name="password" 
-              id="password" 
-              class="input-pill pe-5" 
-              placeholder="Password" 
+            <input
+              type="password"
+              name="password"
+              id="password"
+              class="input-pill pe-5 @error('login') is-invalid @enderror"
+              placeholder="Password"
               required
             >
             <button 
