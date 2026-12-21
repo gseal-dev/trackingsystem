@@ -69,7 +69,9 @@ class StaffDocumentController extends Controller
             ->when($docType, function ($q) use ($docType) {
                 return $q->where('type', $docType);
             })
-            ->when(in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true), function ($q) use ($request) {
+            // Staff are locked to their own document type — ignore any
+            // request-driven type override (e.g. ?type=incoming).
+            ->when(is_null($docType) && in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true), function ($q) use ($request) {
                 return $q->where('type', $request->input('type'));
             })
             ->dateRange($request->input('date_from'), $request->input('date_to'))
@@ -97,7 +99,7 @@ class StaffDocumentController extends Controller
         $departments = Department::all();
 
         // The document type filter currently applied (incoming, outgoing, or null for everything).
-        $docType = in_array($request->input('type'), ['incoming', 'outgoing'], true) ? $request->input('type') : null;
+        $docType = auth()->user()->documentType();
 
         return view('staff.documents', compact('documents', 'departments', 'docType'));
     }
@@ -133,6 +135,14 @@ class StaffDocumentController extends Controller
                 });
             });
 
+        // Staff are locked to their own document type (Incoming / Outgoing / Issuance).
+        $docType = $user->documentType();
+        if ($docType) {
+            $historiesQuery->whereHas('document', function ($q) use ($docType) {
+                $q->where('type', $docType);
+            });
+        }
+
         if ($search) {
             $historiesQuery->whereHas('document', function ($q) use ($search) {
                 $q->where('title', 'LIKE', "%$search%")
@@ -158,7 +168,7 @@ class StaffDocumentController extends Controller
             });
         }
 
-        if (in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
+        if (in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true)) {
             $historiesQuery->whereHas('document', function ($q) use ($request) {
                 $q->where('type', $request->input('type'));
             });
@@ -258,6 +268,14 @@ class StaffDocumentController extends Controller
                 });
             });
 
+        // Staff are locked to their own document type (Incoming / Outgoing / Issuance).
+        $docType = $user->documentType();
+        if ($docType) {
+            $historiesQuery->whereHas('document', function ($q) use ($docType) {
+                $q->where('type', $docType);
+            });
+        }
+
         if ($search) {
             $historiesQuery->whereHas('document', function ($q) use ($search) {
                 $q->where('title', 'LIKE', "%$search%")
@@ -283,7 +301,7 @@ class StaffDocumentController extends Controller
             });
         }
 
-        if (in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
+        if (in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true)) {
             $historiesQuery->whereHas('document', function ($q) use ($request) {
                 $q->where('type', $request->input('type'));
             });
@@ -331,7 +349,7 @@ class StaffDocumentController extends Controller
 
         // Admin (and legacy plain Staff): show the upload form with a document-type
         // dropdown instead of the two big incoming/outgoing buttons.
-        if (!in_array($request->query('type'), ['incoming', 'outgoing'], true)) {
+        if (!in_array($request->query('type'), ['incoming', 'outgoing', 'issuance'], true)) {
             return view('documents.upload', $uploadData);
         }
 
@@ -362,10 +380,6 @@ class StaffDocumentController extends Controller
     public function store(Request $request)
     {
         $user = auth()->user();
-
-// Staff are locked to their own document type (Incoming / Outgoing / Issuance).
-// An Issuance user can only create issuance documents, never incoming or
-// outgoing — even via a crafted request.
         $docType = $user->documentType();
 
         $typeRule = $docType ? 'in:' . $docType : 'in:incoming,outgoing,issuance';

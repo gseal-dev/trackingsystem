@@ -216,15 +216,9 @@
                 </select>
               </div>
 
-              <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted mb-1"><i class="bi bi-file-earmark me-1"></i> Document Type</label>
-                <select name="type" class="form-select">
-                  <option value="" {{ ! request('type') ? 'selected' : '' }}>All</option>
-                  <option value="incoming" {{ request('type') === 'incoming' ? 'selected' : '' }}>Incoming</option>
-                  <option value="outgoing" {{ request('type') === 'outgoing' ? 'selected' : '' }}>Outgoing</option>
-                  <option value="issuance" {{ request('type') === 'issuance' ? 'selected' : '' }}>Issuance</option>
-                </select>
-              </div>
+              {{-- Staff are locked to their own document type, so no
+                   type switcher is offered. The active type is shown in
+                   the subtitle badge above. --}}
 
               <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-outline-secondary w-50" style="height: 48px; border-radius: 4px;">Apply</button>
