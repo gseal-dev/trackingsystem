@@ -175,22 +175,7 @@
         </div>
 
         <!-- Summary Metric Cards -->
-        @php $totalDeptDocs = $totalDocuments ?? 0; @endphp
         <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-4 mb-4">
-          <div class="col">
-            <div class="metric-card">
-              <div class="metric-card-content">
-                <div class="metric-icon-box" style="background: #f3e8ff; color: #9333ea;">
-                  <i class="bi bi-folder-fill"></i>
-                </div>
-                <div class="metric-value" style="color: #9333ea;">{{ number_format($totalDeptDocs) }}</div>
-                <div class="metric-sub">(100%)</div>
-                <div class="metric-title">Department Documents</div>
-                <div class="metric-desc">Assigned Records</div>
-              </div>
-            </div>
-          </div>
-
           <div class="col">
             <div class="metric-card">
               <div class="metric-card-content">
@@ -200,7 +185,7 @@
                 <div class="metric-value" style="color: #0284c7;" id="statIncomingDocuments">{{ number_format($incomingDocuments ?? 0) }}</div>
                 <div class="metric-sub">(Incoming)</div>
                 <div class="metric-title">Incoming Documents</div>
-                <div class="metric-desc">Department incoming records</div>
+                <div class="metric-desc">All incoming records</div>
               </div>
             </div>
           </div>
@@ -214,7 +199,21 @@
                 <div class="metric-value" style="color: #ea3a14;" id="statOutgoingDocuments">{{ number_format($outgoingDocuments ?? 0) }}</div>
                 <div class="metric-sub">(Outgoing)</div>
                 <div class="metric-title">Outgoing Documents</div>
-                <div class="metric-desc">Department outgoing records</div>
+                <div class="metric-desc">All outgoing records</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="metric-card">
+              <div class="metric-card-content">
+                <div class="metric-icon-box" style="background: #fef3c7; color: #d97706;">
+                  <i class="bi bi-file-earmark-text-fill"></i>
+                </div>
+                <div class="metric-value" style="color: #d97706;" id="statIssuanceDocuments">{{ number_format($issuanceDocuments ?? 0) }}</div>
+                <div class="metric-sub">(Issuance)</div>
+                <div class="metric-title">Issuance Documents</div>
+                <div class="metric-desc">Issuance records</div>
               </div>
             </div>
           </div>

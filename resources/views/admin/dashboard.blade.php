@@ -277,6 +277,21 @@
           </div>
         </div>
 
+        <!-- Issuance Documents Card -->
+        <div class="col d-flex">
+          <div class="metric-card w-100">
+            <div class="metric-card-content">
+              <div class="metric-icon-box" style="background: #fef3c7; color: #d97706;">
+                <i class="bi bi-file-earmark-text-fill"></i>
+              </div>
+              <div class="metric-value" style="color: #d97706;" id="statIssuanceDocuments">{{ number_format($issuanceDocuments ?? 0) }}</div>
+              <div class="metric-sub">(Issuance)</div>
+              <div class="metric-title">Issuance Documents</div>
+              <div class="metric-desc">All issuance records</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Total Users Card -->
         <div class="col d-flex">
           <div class="metric-card w-100">
@@ -292,18 +307,8 @@
           </div>
         </div>
 
-         <div class="col d-flex">
-          <div class="p-4 border rounded-4 bg-white shadow-sm chart-card w-100">
-            <h5 class="fw-bold mb-3 text-dark">
-              <i class="bi bi-pie-chart-fill me-2 text-success"></i> Documents by Department
-            </h5>
-            <div class="chart-container">
-              <canvas id="adminDeptChart"></canvas>
-            </div>
-          </div>
-        </div>
       </div>
-     
+ 
 
         <!-- Quick Access -->
       <div class="mb-4">
@@ -336,39 +341,7 @@
         </div>
       </div>
 
-      <!-- Documents by Department Chart Card -->
-       
-
     </div>
   </div>
 </div>
-
-@push('scripts')
-<script>
-  document.addEventListener('DOMContentLoaded', function () {
-    const adminDeptCtx = document.getElementById('adminDeptChart').getContext('2d');
-    new Chart(adminDeptCtx, {
-      type: 'pie',
-      data: {
-        labels: {!! json_encode(isset($documentsByDept) ? $documentsByDept->keys() : []) !!},
-        datasets: [{
-          label: 'Documents',
-          data: {!! json_encode(isset($documentsByDept) ? $documentsByDept->values() : []) !!},
-          backgroundColor: ['#001253', '#ea3a14', '#0284c7', '#9333ea', '#16a34a', '#eab308', '#64748b', '#cbd5e1', '#374151', '#f43f5e', '#06b6d4', '#84cc16']
-        }]
-      },
-      options: { 
-        responsive: true, 
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            position: 'bottom',
-            labels: { boxWidth: 10, font: { size: 10 } }
-          }
-        }
-      }
-    });
-  });
-</script>
-@endpush
 @endsection

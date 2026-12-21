@@ -136,7 +136,7 @@ class StaffDashboardTest extends TestCase
         $this->assertSame(5, substr_count($row, 'class="metric-card"'));
         $this->assertSame(5, substr_count($row, 'class="col"'));
         $this->assertSame(1, substr_count($row, 'class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-4 mb-4"'));
-        foreach (['Department Documents', 'Incoming Documents', 'Outgoing Documents', 'My Uploads', 'Uploaded This Month'] as $title) {
+        foreach (['Incoming Documents', 'Outgoing Documents', 'Issuance Documents', 'My Uploads', 'Uploaded This Month'] as $title) {
             $this->assertStringContainsString($title, $row);
         }
     }

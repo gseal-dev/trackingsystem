@@ -30,6 +30,7 @@ class StaffDocumentController extends Controller
         $totalDocuments = $documents->count();
         $incomingDocuments = $documents->where('type', 'incoming')->count();
         $outgoingDocuments = $documents->where('type', 'outgoing')->count();
+        $issuanceDocuments = $documents->where('type', 'issuance')->count();
 
         // Uploads made by this user only (not their department's or anyone else's)
         $myUploads = Document::where('ownerID', $user->userID)->count();
@@ -47,7 +48,7 @@ class StaffDocumentController extends Controller
         $clockTime = $now->format('g:i:s A');
 
         return view('staff.staff', compact(
-            'totalDocuments', 'incomingDocuments', 'outgoingDocuments', 'monthlyCounts',
+            'totalDocuments', 'incomingDocuments', 'outgoingDocuments', 'issuanceDocuments', 'monthlyCounts',
             'myUploads', 'myUploadsThisMonth', 'monthLabel', 'clockDate', 'clockTime'
         ));
     }

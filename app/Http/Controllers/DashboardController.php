@@ -30,6 +30,7 @@ class DashboardController extends Controller
                     ->pluck('total', 'type');
                 $incomingDocuments = (int) $documentTypeCounts->get('incoming', 0);
                 $outgoingDocuments = (int) $documentTypeCounts->get('outgoing', 0);
+                $issuanceDocuments = (int) $documentTypeCounts->get('issuance', 0);
                 $totalUsers = $users->count();
                 // Documents per department (one aggregate query for the chart)
                 $documentsByDept = \App\Models\Document::query()
@@ -42,7 +43,7 @@ class DashboardController extends Controller
                 })->map->count();
 
                 return view('admin.dashboard', compact(
-                    'totalDocuments', 'incomingDocuments', 'outgoingDocuments',
+                    'totalDocuments', 'incomingDocuments', 'outgoingDocuments', 'issuanceDocuments',
                     'totalUsers', 'documentsByDept', 'usersByRole'
                 ));
             default:
