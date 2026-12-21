@@ -91,13 +91,13 @@ class User extends Authenticatable
     }
 
     /** Role names that count as staff (can access staff routes and document actions). */
-    public const STAFF_ROLES = ['Staff Issuances', 'Incoming', 'Outgoing'];
+    public const STAFF_ROLES = ['Issuance', 'Incoming', 'Outgoing'];
 
     /** The document type this user is scoped to, or null when they see all types. */
     public function documentType(): ?string
     {
         return match ($this->role?->roleName) {
-            'Staff Issuances' => 'issuance',
+            'Issuance' => 'issuance',
             'Incoming' => 'incoming',
             'Outgoing' => 'outgoing',
             default => null,

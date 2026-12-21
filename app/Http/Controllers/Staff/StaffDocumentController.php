@@ -364,7 +364,7 @@ class StaffDocumentController extends Controller
         $user = auth()->user();
 
 // Staff are locked to their own document type (Incoming / Outgoing / Issuance).
-// A Staff Issuances user can only create issuance documents, never incoming or
+// An Issuance user can only create issuance documents, never incoming or
 // outgoing — even via a crafted request.
         $docType = $user->documentType();
 

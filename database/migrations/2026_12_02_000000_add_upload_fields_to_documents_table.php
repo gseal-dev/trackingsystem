@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('documents', function (Blueprint $table) {
             if (! Schema::hasColumn('documents', 'type')) {
-                $table->enum('type', ['incoming', 'outgoing'])->nullable();
+                $table->enum('type', ['incoming', 'outgoing', 'issuance'])->nullable();
             }
 
             if (! Schema::hasColumn('documents', 'file_path')) {

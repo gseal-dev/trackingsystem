@@ -31,7 +31,7 @@ class UserManagementController extends Controller
             return redirect()->to($users->url($users->lastPage()));
         }
 
-        $roles = Role::whereIn('roleName', ['Admin', 'Staff Issuances', 'Incoming', 'Outgoing'])->orderBy('roleName')->get();
+        $roles = Role::whereIn('roleName', ['Admin', 'Issuance', 'Incoming', 'Outgoing'])->orderBy('roleName')->get();
         $defaultPassword = Setting::value('default_password');
         return view('admin.UserManagement.admins', compact('users', 'roles', 'defaultPassword'));
     }

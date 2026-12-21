@@ -21,7 +21,7 @@ class EnsureRole
             abort(403, 'You do not have permission to do this.');
         }
 
-        // "Staff" matches any staff variant (Staff Issuances, Incoming, Outgoing).
+        // "Staff" matches any staff variant (Issuance, Incoming, Outgoing).
         foreach ($roles as $required) {
             if ($role === $required || ($required === 'Staff' && in_array($role, User::STAFF_ROLES, true))) {
                 return $next($request);
