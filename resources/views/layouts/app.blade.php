@@ -885,8 +885,8 @@
           <img src="{{ asset('images/dpwh-logo.png') }}" alt="DPWH Seal" style="height: 38px; width: 38px; object-fit: contain; mix-blend-mode: multiply;">
         </div>
         <div class="header-titles text-center">
-          <div class="header-dept-name">RECORDS MANAGEMENT</div>
-          <div class="header-slogan">We love others as we love ourselves</div>
+          <div class="header-dept-name">DPWH</div>
+          <div class="header-slogan">Records Management Section</div>
         </div>
         <div class="header-logo-right">
           <img src="{{ asset('images/bagong-pilipinas.webp') }}" alt="Bagong Pilipinas" style="height: 38px; width: 38px; object-fit: contain; mix-blend-mode: multiply;">

@@ -8,8 +8,8 @@
     <div class="d-flex align-items-center gap-3">
       <img src="{{ asset('images/dpwh-logo.png') }}" alt="DPWH Logo" style="height: 54px; width: 54px; object-fit: contain; background: white; border-radius: 50%; padding: 4px;">
       <div>
-        <h5 class="fw-bold mb-0 text-white" style="letter-spacing: -0.01em;">RECORDS MANAGEMENT</h5>
-        <small class="text-white-50">Document Tracking System</small>
+        <h5 class="fw-bold mb-0 text-white" style="letter-spacing: -0.01em;">DEPARTMENT OF PUBLIC WORKS AND HIGHWAYS</h5>
+        <small class="text-white-50">Records Management Section</small>
       </div>
     </div>
     <div class="my-auto py-5">
