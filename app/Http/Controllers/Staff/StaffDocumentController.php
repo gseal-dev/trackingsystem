@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use App\Models\Document;
 use App\Models\Department;
 use App\Support\DocumentList;
+use App\Models\User;
 
 class StaffDocumentController extends Controller
 {
@@ -56,12 +57,19 @@ class StaffDocumentController extends Controller
     {
         $user = auth()->user();
 
-        // Default is everything; the admin-type filter narrows to incoming or outgoing.
+        // Staff are locked to their own document type (Incoming / Outgoing / Issuance).
+        // Admins (null documentType) see every type.
+        $docType = $user->documentType();
+
+        // Default is everything; the admin-type filter narrows to one type.
         return Document::with(['department', 'owner'])
             ->when($user->departmentID, function ($q) use ($user) {
                 return $q->where('currentDepartmentID', $user->departmentID);
             })
-            ->when(in_array($request->input('type'), ['incoming', 'outgoing'], true), function ($q) use ($request) {
+            ->when($docType, function ($q) use ($docType) {
+                return $q->where('type', $docType);
+            })
+            ->when(in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true), function ($q) use ($request) {
                 return $q->where('type', $request->input('type'));
             })
             ->dateRange($request->input('date_from'), $request->input('date_to'))
@@ -353,14 +361,28 @@ class StaffDocumentController extends Controller
 
     public function store(Request $request)
     {
+        $user = auth()->user();
+
+// Staff are locked to their own document type (Incoming / Outgoing / Issuance).
+// A Staff Issuances user can only create issuance documents, never incoming or
+// outgoing — even via a crafted request.
+        $docType = $user->documentType();
+
+        $typeRule = $docType ? 'in:' . $docType : 'in:incoming,outgoing,issuance';
+
         $request->validate([
             'documentNo' => 'required|unique:documents,documentNo',
             'title' => 'required|string|max:255',
             'fromOffice' => 'required|string|max:255',
             'documentDate' => 'nullable|date',
-            'type' => 'required|in:incoming,outgoing',
+            'type' => 'required|' . $typeRule,
             'file' => 'required|file|mimes:pdf|extensions:pdf|max:10240',
         ], [], $this->fieldNames());
+
+        // Every staff upload is scoped to their own document type.
+        if ($docType) {
+            $request->merge(['type' => $docType]);
+        }
 
         $officeName = trim($request->fromOffice);
         $department = Department::where('depName', 'LIKE', $officeName)->first();
@@ -414,14 +436,23 @@ class StaffDocumentController extends Controller
     public function update(Request $request, Document $document)
     {
         // Own error bag, so the Edit popup's errors don't reopen the Add Document popup
+        $docType = auth()->user()->documentType();
+
+        $typeRule = $docType ? 'in:' . $docType : 'in:incoming,outgoing,issuance';
+
         $request->validateWithBag('editDocument', [
             'documentNo' => 'required|unique:documents,documentNo,' . $document->documentId . ',documentId',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
             'fromOffice' => 'required|string|max:255',
             'documentDate' => 'nullable|date',
-            'type' => 'required|in:incoming,outgoing',
+            'type' => 'required|' . $typeRule,
         ], [], $this->fieldNames());
+
+        // Staff stay locked to their own document type when editing.
+        if ($docType) {
+            $request->merge(['type' => $docType]);
+        }
 
         $officeName = trim($request->fromOffice);
         $department = Department::where('depName', 'LIKE', $officeName)->first();

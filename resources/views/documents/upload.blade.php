@@ -101,6 +101,7 @@
                     <option value="" disabled {{ old('type') ? '' : 'selected' }}>Select Document Type</option>
                     <option value="incoming" {{ old('type') === 'incoming' ? 'selected' : '' }}>Incoming</option>
                     <option value="outgoing" {{ old('type') === 'outgoing' ? 'selected' : '' }}>Outgoing</option>
+                    <option value="issuance" {{ old('type') === 'issuance' ? 'selected' : '' }}>Issuance</option>
                 </select>
             @endif
             @error('type') <div class="up-error">{{ $message }}</div> @enderror

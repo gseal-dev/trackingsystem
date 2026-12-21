@@ -222,6 +222,7 @@
                   <option value="" {{ ! request('type') ? 'selected' : '' }}>All</option>
                   <option value="incoming" {{ request('type') === 'incoming' ? 'selected' : '' }}>Incoming</option>
                   <option value="outgoing" {{ request('type') === 'outgoing' ? 'selected' : '' }}>Outgoing</option>
+                  <option value="issuance" {{ request('type') === 'issuance' ? 'selected' : '' }}>Issuance</option>
                 </select>
               </div>
 

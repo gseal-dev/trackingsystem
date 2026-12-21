@@ -101,6 +101,7 @@
                   <option value="" {{ old('type') ? '' : 'selected' }}>Select document type</option>
                   <option value="incoming" {{ old('type') === 'incoming' ? 'selected' : '' }}>Incoming</option>
                   <option value="outgoing" {{ old('type') === 'outgoing' ? 'selected' : '' }}>Outgoing</option>
+                  <option value="issuance" {{ old('type') === 'issuance' ? 'selected' : '' }}>Issuance</option>
                 </select>
               </div>
             </div>

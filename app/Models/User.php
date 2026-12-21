@@ -97,6 +97,7 @@ class User extends Authenticatable
     public function documentType(): ?string
     {
         return match ($this->role?->roleName) {
+            'Staff Issuances' => 'issuance',
             'Incoming' => 'incoming',
             'Outgoing' => 'outgoing',
             default => null,

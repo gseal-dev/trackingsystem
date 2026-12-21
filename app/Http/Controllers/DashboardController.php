@@ -25,7 +25,7 @@ class DashboardController extends Controller
                 $documentTypeCounts = \App\Models\Document::query()
                     ->select('type')
                     ->selectRaw('COUNT(*) as total')
-                    ->whereIn('type', ['incoming', 'outgoing'])
+                    ->whereIn('type', ['incoming', 'outgoing', 'issuance'])
                     ->groupBy('type')
                     ->pluck('total', 'type');
                 $incomingDocuments = (int) $documentTypeCounts->get('incoming', 0);
@@ -55,7 +55,7 @@ class DashboardController extends Controller
     {
         return \App\Models\Document::with(['department', 'owner'])
             ->dateFilter($request->input('year'), $request->input('month'), $request->input('day'))
-            ->when(in_array($request->input('type'), ['incoming', 'outgoing'], true), function ($q) use ($request) {
+            ->when(in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true), function ($q) use ($request) {
                 return $q->where('type', $request->input('type'));
             })
             ->search($request->input('q'), true)
