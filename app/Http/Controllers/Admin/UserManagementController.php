@@ -31,7 +31,7 @@ class UserManagementController extends Controller
             return redirect()->to($users->url($users->lastPage()));
         }
 
-        $roles = Role::whereIn('roleName', ['Admin', 'Staff'])->orderBy('roleName')->get();
+        $roles = Role::whereIn('roleName', ['Admin', 'Issuance', 'Incoming', 'Outgoing'])->orderBy('roleName')->get();
         $defaultPassword = Setting::value('default_password');
         return view('admin.UserManagement.admins', compact('users', 'roles', 'defaultPassword'));
     }
@@ -65,6 +65,12 @@ class UserManagementController extends Controller
         if ($request->filled('department')) {
             $historiesQuery->whereHas('document', function ($q) use ($request) {
                 $q->where('currentDepartmentID', $request->input('department'));
+            });
+        }
+
+        if (in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
+            $historiesQuery->whereHas('document', function ($q) use ($request) {
+                $q->where('type', $request->input('type'));
             });
         }
 
@@ -149,6 +155,12 @@ class UserManagementController extends Controller
             });
         }
 
+        if (in_array($request->input('type'), ['incoming', 'outgoing'], true)) {
+            $historiesQuery->whereHas('document', function ($q) use ($request) {
+                $q->where('type', $request->input('type'));
+            });
+        }
+
         return CsvExport::stream(
             $historiesQuery->orderByDesc('created_at')->orderByDesc('historyID'),
             ['Reference Number', 'From Office', 'Subject', 'Action', 'User', 'Timestamp'],
@@ -198,11 +210,12 @@ class UserManagementController extends Controller
         }
 
         $roleID = $request->input('roleID');
+        $roleName = \App\Models\Role::where('roleID', $roleID)->value('roleName');
         // When a default/admin-assigned password is used, force the user to
         // change it at first login so the plain-text default never persists.
-        // Only Staff users can reach the password-change page (staff.settings),
+        // Only staff users can reach the password-change page (staff.settings),
         // so only they are forced to change it.
-        $isStaffRole = \App\Models\Role::where('roleID', $roleID)->value('roleName') === 'Staff';
+        $isStaffRole = filled($roleName) && in_array($roleName, \App\Models\User::STAFF_ROLES, true);
         $mustChange = $isStaffRole && !$request->filled('password');
 
         User::create([
@@ -214,7 +227,7 @@ class UserManagementController extends Controller
             'must_change_password' => $mustChange,
         ]);
 
-        $isStaff = \App\Models\Role::where('roleID', $roleID)->value('roleName') === 'Staff';
+        $isStaff = filled($roleName) && in_array($roleName, \App\Models\User::STAFF_ROLES, true);
 
         return redirect()->route('admin.userManagement.admins')
             ->with('success', $isStaff
@@ -368,9 +381,9 @@ class UserManagementController extends Controller
             $password = $defaultPassword;
         }
 
-        // Only Staff users can reach the password-change page (staff.settings),
+        // Only staff users can reach the password-change page (staff.settings),
         // so only they are forced to change a default password at next login.
-        $isStaffRole = $user->role?->roleName === 'Staff';
+        $isStaffRole = filled($user->role?->roleName) && in_array($user->role->roleName, \App\Models\User::STAFF_ROLES, true);
         $mustChange = $isStaffRole && $usingDefault;
 
         $user->update([

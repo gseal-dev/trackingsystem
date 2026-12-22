@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Session\TokenMismatchException;
 use Tests\TestCase;
 
 class LoginBruteForceTest extends TestCase
@@ -33,6 +36,21 @@ class LoginBruteForceTest extends TestCase
         return $this->post('/login', $data);
     }
 
+    public function test_expired_login_form_redirects_to_a_fresh_login_page(): void
+    {
+        $response = app(ExceptionHandler::class)->render(
+            HttpRequest::create('/login', 'POST'),
+            new TokenMismatchException()
+        );
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(route('login', ['expired' => 1]), $response->headers->get('Location'));
+
+        $this->get(route('login', ['expired' => 1]))
+            ->assertOk()
+            ->assertSee('Your login session expired. Please enter your credentials again.');
+    }
+
     /** An unknown username yields the same generic message as any other login failure. */
     public function test_unknown_username_gives_the_generic_message(): void
     {
@@ -41,7 +59,7 @@ class LoginBruteForceTest extends TestCase
         $response->assertSessionHasErrors('login');
 
         $errors = $response->getSession()->get('errors')->getBag('default')->get('login');
-        $this->assertContains('Invalid login credentials.', $errors);
+        $this->assertContains('Password invalid.', $errors);
         $this->assertStringNotContainsString('No account found', (string) $errors[0]);
         $this->assertStringNotContainsString('Incorrect password', (string) $errors[0]);
     }
@@ -55,7 +73,7 @@ class LoginBruteForceTest extends TestCase
         $wrong = (string) $this->login(['login' => 'alice', 'password' => 'Wrong-Pass-9'])
             ->getSession()->get('errors')->getBag('default')->get('login')[0];
 
-        $this->assertSame('Invalid login credentials.', $unknown);
+        $this->assertSame('Password invalid.', $unknown);
         $this->assertSame($wrong, $unknown);
     }
 

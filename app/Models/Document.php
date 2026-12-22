@@ -21,7 +21,7 @@ class Document extends Model
 
     protected $fillable = [
         'documentId', 'documentNo', 'documentTitle', 'title', 'description', 'documentDate',
-        'ownerID', 'currentDepartmentID', 'filePath'
+        'ownerID', 'currentDepartmentID', 'filePath', 'type', 'file_path', 'file_name'
     ];
 
     public function owner()
@@ -121,6 +121,10 @@ class Document extends Model
     /** The original file name (uploads are stored as "<uuid>_<original name>"). */
     public function displayFileName(): ?string
     {
+        if ($this->file_name) {
+            return $this->file_name;
+        }
+
         if (! $this->filePath) {
             return null;
         }
@@ -151,12 +155,13 @@ class Document extends Model
             'office' => $this->department->depName ?? '-',
             'date' => $date ? \Carbon\Carbon::parse($date)->format('F d, Y') : '-',
             'fileName' => $this->displayFileName(),
+            'type' => $this->type ?: '-',
             'uploadedBy' => $uploadedBy,
             'uploadedAt' => $this->created_at
                 ? $this->created_at->copy()->timezone(self::DISPLAY_TIMEZONE)->format('F d, Y \\a\\t h:i A')
                 : '-',
-            'viewUrl' => $this->filePath ? asset('storage/' . $this->filePath) : null,
-            'downloadUrl' => $this->filePath ? route('document.download', $this->documentId) : null,
+            'viewUrl' => ($this->file_path || $this->filePath) ? route('document.view', $this->documentId) : null,
+            'downloadUrl' => ($this->file_path || $this->filePath) ? route('document.download', $this->documentId) : null,
             'uploadVersionUrl' => route('staff.document.uploadVersion', $this->documentId),
             'updateUrl' => route('staff.document.update', $this->documentId),
             'edit' => [
@@ -165,6 +170,7 @@ class Document extends Model
                 'fromOffice' => $this->department->depName ?? '',
                 'title' => $this->title,
                 'documentDate' => $date ? \Carbon\Carbon::parse($date)->format('Y-m-d') : '',
+                'type' => $this->type,
             ],
             'deleteUrl' => route('staff.document.delete', $this->documentId),
         ];

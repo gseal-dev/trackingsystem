@@ -32,13 +32,6 @@
         <p class="text-muted" style="font-size: 0.9rem; margin: 0;">No accounts exist yet. Set up the first administrator.</p>
       </div>
 
-      @if($errors->any())
-        <div class="alert alert-danger text-start py-2 px-3 mb-4 rounded-4" style="font-size: 0.85rem;">
-          @foreach($errors->all() as $error)
-            <div>{{ $error }}</div>
-          @endforeach
-        </div>
-      @endif
 
       <form method="POST" action="{{ route('setup.store') }}">
         @csrf

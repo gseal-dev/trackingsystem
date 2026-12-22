@@ -40,7 +40,13 @@ class AdminDashboardDocumentsTest extends TestCase
         ]);
     }
 
-    private function makeDocument(string $no, string $title, string $office = 'Engineering Division', string $date = '2026-10-01'): Document
+    private function makeDocument(
+        string $no,
+        string $title,
+        string $office = 'Engineering Division',
+        string $date = '2026-10-01',
+        string $type = 'incoming'
+    ): Document
     {
         $dep = Department::firstOrCreate(['depName' => $office], ['description' => $office]);
 
@@ -51,6 +57,7 @@ class AdminDashboardDocumentsTest extends TestCase
             'title' => $title,
             'description' => $title,
             'documentDate' => $date,
+            'type' => $type,
             'ownerID' => $this->staff->userID,
             'currentDepartmentID' => $dep->depID,
             'filePath' => "documents/$no.pdf",
@@ -59,12 +66,15 @@ class AdminDashboardDocumentsTest extends TestCase
 
     public function test_admin_dashboard_shows_stats_with_document_list_below(): void
     {
-        $this->makeDocument('D-1', 'First subject', 'Engineering Division');
-        $this->makeDocument('D-2', 'Second subject', 'Finance');
+        $this->makeDocument('D-1', 'First subject', 'Engineering Division', type: 'incoming');
+        $this->makeDocument('D-2', 'Second subject', 'Finance', type: 'outgoing');
 
-        $this->actingAs($this->admin)->get('/dashboard')
+        $dashboard = $this->actingAs($this->admin)->get('/dashboard')
             ->assertOk()
-            ->assertSee('Total Documents');
+            ->assertSee('Total Documents')
+            ->getContent();
+        $this->assertMatchesRegularExpression('/id="statIncomingDocuments">1</', $dashboard);
+        $this->assertMatchesRegularExpression('/id="statOutgoingDocuments">1</', $dashboard);
 
         $html = $this->actingAs($this->admin)->get('/admin/documents')
             ->assertOk()
@@ -80,6 +90,21 @@ class AdminDashboardDocumentsTest extends TestCase
         // admins can delete (from the popup) but not edit
         $this->assertStringContainsString('id="documentDeleteForm"', $html);
         $this->assertStringNotContainsString('id="documentEditBtn"', $html);
+    }
+
+    public function test_document_lists_show_upload_date_and_time_in_manila_timezone(): void
+    {
+        $document = $this->makeDocument('D-TIME', 'Timestamped document');
+        Document::where('documentId', $document->documentId)->update([
+            'created_at' => '2026-10-13 06:35:07',
+        ]);
+
+        foreach ([$this->admin, $this->staff] as $user) {
+            $this->actingAs($user)
+                ->get(route($user->role->roleName === 'Admin' ? 'admin.documents' : 'staff.documents'))
+                ->assertOk()
+                ->assertSee('October 13, 2026 at 02:35 PM');
+        }
     }
 
     public function test_admin_sees_documents_from_every_department_and_uploader(): void
@@ -546,12 +571,17 @@ class AdminDashboardDocumentsTest extends TestCase
 
     // ---- Document upload without document title ----------------------------------------------
 
-    public function test_upload_page_does_not_have_document_title_field(): void
+    public function test_upload_page_shows_document_type_dropdown_instead_of_buttons(): void
     {
         foreach ([$this->admin, $this->staff] as $user) {
             $this->actingAs($user)->get(route('staff.document.create'))
-                ->assertDontSee('Document Title')
-                ->assertDontSee('name="documentTitle"', false);
+                ->assertOk()
+                ->assertSee('Upload New Document')
+                ->assertSee('Document Information')
+                ->assertSee('<select', false)
+                ->assertSee('name="type"', false)
+                ->assertSee('Incoming')
+                ->assertSee('Outgoing');
         }
     }
 
@@ -573,9 +603,15 @@ class AdminDashboardDocumentsTest extends TestCase
 
         $staff = $this->actingAs($this->staff)->get('/staff/documents')->getContent();
         $this->assertSame(1, preg_match('/<th>Reference Number<\/th>\s*(?:<!--.*?-->)*\s*<th>From Office<\/th>\s*(?:<!--.*?-->)*\s*<th>Subject<\/th>/s', $staff));
+        $this->assertStringNotContainsString('<th>Type</th>', $staff);
+        $this->assertStringNotContainsString('<th>File</th>', $staff);
+        $this->assertMatchesRegularExpression('/<select name="type"[^>]*>.*<option[^>]*value="">All<\/option>.*<option[^>]*value="incoming"[^>]*>Incoming<\/option>.*<option[^>]*value="outgoing"[^>]*>Outgoing<\/option>.*<\/select>/s', $staff, 'staff document list has the type filter');
 
         $admin = $this->actingAs($this->admin)->get('/admin/documents')->getContent();
         $this->assertSame(1, preg_match('/<th>Reference Number<\/th>\s*(?:<!--.*?-->)*\s*<th>From Office<\/th>\s*(?:<!--.*?-->)*\s*<th>Subject<\/th>/s', $admin));
+        $this->assertStringNotContainsString('<th>Type</th>', $admin);
+        $this->assertStringNotContainsString('<th>File</th>', $admin);
+        $this->assertMatchesRegularExpression('/<select name="type"[^>]*>.*<option[^>]*value="">All<\/option>.*<option[^>]*value="incoming"[^>]*>Incoming<\/option>.*<option[^>]*value="outgoing"[^>]*>Outgoing<\/option>.*<\/select>/s', $admin, 'admin document list has the type filter');
     }
 
     public function test_document_actions_require_login(): void

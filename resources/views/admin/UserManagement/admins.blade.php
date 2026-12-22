@@ -148,6 +148,23 @@
       overflow-x: auto;
     }
   }
+  /* Mobile-only: shrink admin user-management buttons so they don't look too
+     big on small screens. Desktop is untouched. */
+  @media (max-width: 767.98px) {
+    .table-toolbar .btn {
+      padding: 0.3rem 0.6rem !important;
+      font-size: 0.8rem !important;
+      height: auto !important;
+    }
+    .table-toolbar .btn i {
+      font-size: 0.85rem !important;
+    }
+    .actions-cell .btn-action {
+      width: 28px !important;
+      height: 28px !important;
+      font-size: 0.9rem !important;
+    }
+  }
 </style>
 @endpush
 

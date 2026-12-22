@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use App\Models\Document;
 use App\Models\Department;
 use App\Support\DocumentList;
+use App\Models\User;
 
 class StaffDocumentController extends Controller
 {
@@ -27,6 +28,9 @@ class StaffDocumentController extends Controller
         })->map->count();
 
         $totalDocuments = $documents->count();
+        $incomingDocuments = $documents->where('type', 'incoming')->count();
+        $outgoingDocuments = $documents->where('type', 'outgoing')->count();
+        $issuanceDocuments = $documents->where('type', 'issuance')->count();
 
         // Uploads made by this user only (not their department's or anyone else's)
         $myUploads = Document::where('ownerID', $user->userID)->count();
@@ -44,7 +48,8 @@ class StaffDocumentController extends Controller
         $clockTime = $now->format('g:i:s A');
 
         return view('staff.staff', compact(
-            'totalDocuments', 'monthlyCounts', 'myUploads', 'myUploadsThisMonth', 'monthLabel', 'clockDate', 'clockTime'
+            'totalDocuments', 'incomingDocuments', 'outgoingDocuments', 'issuanceDocuments', 'monthlyCounts',
+            'myUploads', 'myUploadsThisMonth', 'monthLabel', 'clockDate', 'clockTime'
         ));
     }
 
@@ -53,9 +58,22 @@ class StaffDocumentController extends Controller
     {
         $user = auth()->user();
 
+        // Staff are locked to their own document type (Incoming / Outgoing / Issuance).
+        // Admins (null documentType) see every type.
+        $docType = $user->documentType();
+
+        // Default is everything; the admin-type filter narrows to one type.
         return Document::with(['department', 'owner'])
             ->when($user->departmentID, function ($q) use ($user) {
                 return $q->where('currentDepartmentID', $user->departmentID);
+            })
+            ->when($docType, function ($q) use ($docType) {
+                return $q->where('type', $docType);
+            })
+            // Staff are locked to their own document type — ignore any
+            // request-driven type override (e.g. ?type=incoming).
+            ->when(is_null($docType) && in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true), function ($q) use ($request) {
+                return $q->where('type', $request->input('type'));
             })
             ->dateRange($request->input('date_from'), $request->input('date_to'))
             ->dateFilter($request->input('year'), $request->input('month'), $request->input('day'))
@@ -81,7 +99,10 @@ class StaffDocumentController extends Controller
 
         $departments = Department::all();
 
-        return view('staff.documents', compact('documents', 'departments'));
+        // The document type filter currently applied (incoming, outgoing, or null for everything).
+        $docType = auth()->user()->documentType();
+
+        return view('staff.documents', compact('documents', 'departments', 'docType'));
     }
 
     /** CSV of every document matching the current filters (not only the page on screen). */
@@ -115,6 +136,14 @@ class StaffDocumentController extends Controller
                 });
             });
 
+        // Staff are locked to their own document type (Incoming / Outgoing / Issuance).
+        $docType = $user->documentType();
+        if ($docType) {
+            $historiesQuery->whereHas('document', function ($q) use ($docType) {
+                $q->where('type', $docType);
+            });
+        }
+
         if ($search) {
             $historiesQuery->whereHas('document', function ($q) use ($search) {
                 $q->where('title', 'LIKE', "%$search%")
@@ -137,6 +166,12 @@ class StaffDocumentController extends Controller
         if ($request->filled('department')) {
             $historiesQuery->whereHas('document', function ($q) use ($request) {
                 $q->where('currentDepartmentID', $request->input('department'));
+            });
+        }
+
+        if (in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true)) {
+            $historiesQuery->whereHas('document', function ($q) use ($request) {
+                $q->where('type', $request->input('type'));
             });
         }
 
@@ -234,6 +269,14 @@ class StaffDocumentController extends Controller
                 });
             });
 
+        // Staff are locked to their own document type (Incoming / Outgoing / Issuance).
+        $docType = $user->documentType();
+        if ($docType) {
+            $historiesQuery->whereHas('document', function ($q) use ($docType) {
+                $q->where('type', $docType);
+            });
+        }
+
         if ($search) {
             $historiesQuery->whereHas('document', function ($q) use ($search) {
                 $q->where('title', 'LIKE', "%$search%")
@@ -259,6 +302,12 @@ class StaffDocumentController extends Controller
             });
         }
 
+        if (in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true)) {
+            $historiesQuery->whereHas('document', function ($q) use ($request) {
+                $q->where('type', $request->input('type'));
+            });
+        }
+
         $histories = $historiesQuery
             ->orderByDesc('created_at')
             ->orderByDesc('historyID')
@@ -277,17 +326,37 @@ class StaffDocumentController extends Controller
 
 
     // The Upload New Document page (a page of its own, linked from the document lists)
-    public function create()
+    public function create(Request $request)
     {
         $user = auth()->user();
         $fullName = trim(($user->firstName ?? '') . ' ' . ($user->lastName ?? ''));
 
-        return view('documents.upload', [
+        $uploadData = [
             'offices' => Department::orderBy('depName')->pluck('depName'),
             'uploadedBy' => $fullName !== '' ? $fullName . ' (' . $user->username . ')' : $user->username,
             'uploadDate' => now()->timezone(Document::DISPLAY_TIMEZONE)->format('Y-m-d H:i'),
             'backRoute' => $this->listRouteFor($user),
-        ]);
+            'type' => null,
+        ];
+
+        $docType = $user->documentType();
+
+        // Role-scoped staff: upload is locked to their document type, no picker.
+        if ($docType) {
+            $uploadData['type'] = $docType;
+
+            return view('documents.upload', $uploadData);
+        }
+
+        // Admin (and legacy plain Staff): show the upload form with a document-type
+        // dropdown instead of the two big incoming/outgoing buttons.
+        if (!in_array($request->query('type'), ['incoming', 'outgoing', 'issuance'], true)) {
+            return view('documents.upload', $uploadData);
+        }
+
+        $uploadData['type'] = $request->query('type');
+
+        return view('documents.upload', $uploadData);
     }
 
     // Names shown in validation messages ("The reference number has already been taken.")
@@ -298,7 +367,8 @@ class StaffDocumentController extends Controller
             'fromOffice' => 'from office',
             'documentDate' => 'document date',
             'title' => 'subject',
-            'file' => 'PDF file',
+            'type' => 'document type',
+            'file' => 'file',
         ];
     }
 
@@ -310,13 +380,24 @@ class StaffDocumentController extends Controller
 
     public function store(Request $request)
     {
+        $user = auth()->user();
+        $docType = $user->documentType();
+
+        $typeRule = $docType ? 'in:' . $docType : 'in:incoming,outgoing,issuance';
+
         $request->validate([
             'documentNo' => 'required|unique:documents,documentNo',
             'title' => 'required|string|max:255',
             'fromOffice' => 'required|string|max:255',
             'documentDate' => 'nullable|date',
-            'file' => 'required|file|mimes:pdf|max:10240',
+            'type' => 'required|' . $typeRule,
+            'file' => 'required|file|mimes:pdf|extensions:pdf|max:10240',
         ], [], $this->fieldNames());
+
+        // Every staff upload is scoped to their own document type.
+        if ($docType) {
+            $request->merge(['type' => $docType]);
+        }
 
         $officeName = trim($request->fromOffice);
         $department = Department::where('depName', 'LIKE', $officeName)->first();
@@ -328,8 +409,16 @@ class StaffDocumentController extends Controller
         }
 
         $file = $request->file('file');
-        $fileName = Str::uuid() . '_' . $file->getClientOriginalName();
-        $filePath = $file->storeAs('documents', $fileName, 'public');
+        $fileName = $file->getClientOriginalName();
+        $filePath = $file->storeAs(
+            'documents/' . $request->input('type'),
+            Str::uuid() . '.' . $file->getClientOriginalExtension(),
+            'local'
+        );
+
+        if (! $filePath) {
+            throw new \RuntimeException('Unable to store uploaded document.');
+        }
 
         $newDoc = Document::create([
             'documentId' => (string) Str::uuid(),
@@ -339,7 +428,9 @@ class StaffDocumentController extends Controller
             'documentDate' => $request->documentDate ?? now()->toDateString(),
             'ownerID' => auth()->user()->userID,
             'currentDepartmentID' => $department->depID,
-            'filePath' => $filePath,
+            'type' => $request->input('type'),
+            'file_path' => $filePath,
+            'file_name' => $fileName,
         ]);
 
         \DB::table('document_histories')->insert([
@@ -352,20 +443,31 @@ class StaffDocumentController extends Controller
             'updated_at' => now(),
         ]);
 
-        return redirect()->route($this->listRouteFor(auth()->user()))->with('success', 'Document added successfully!');
+        return redirect()->route($this->listRouteFor(auth()->user()), ['type' => $request->input('type')])
+            ->with('success', 'Document added successfully!');
     }
 
     // Editing happens in a popup on the documents list (no separate edit page).
     public function update(Request $request, Document $document)
     {
         // Own error bag, so the Edit popup's errors don't reopen the Add Document popup
+        $docType = auth()->user()->documentType();
+
+        $typeRule = $docType ? 'in:' . $docType : 'in:incoming,outgoing,issuance';
+
         $request->validateWithBag('editDocument', [
             'documentNo' => 'required|unique:documents,documentNo,' . $document->documentId . ',documentId',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
             'fromOffice' => 'required|string|max:255',
             'documentDate' => 'nullable|date',
+            'type' => 'required|' . $typeRule,
         ], [], $this->fieldNames());
+
+        // Staff stay locked to their own document type when editing.
+        if ($docType) {
+            $request->merge(['type' => $docType]);
+        }
 
         $officeName = trim($request->fromOffice);
         $department = Department::where('depName', 'LIKE', $officeName)->first();
@@ -385,6 +487,7 @@ class StaffDocumentController extends Controller
             'description' => $request->description,
             'documentDate' => $request->documentDate ?? $document->documentDate,
             'currentDepartmentID' => $department->depID,
+            'type' => $request->type,
         ];
 
         $document->update($updateData);
@@ -560,10 +663,23 @@ class StaffDocumentController extends Controller
     // Download a document's PDF with its original file name
     public function download(Document $document)
     {
-        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $diskName = $document->file_path ? 'local' : 'public';
+        $path = $document->file_path ?: $document->filePath;
+        $disk = \Illuminate\Support\Facades\Storage::disk($diskName);
 
-        abort_unless($document->filePath && $disk->exists($document->filePath), 404, 'File not found.');
+        abort_unless($path && $disk->exists($path), 404, 'File not found.');
 
-        return $disk->download($document->filePath, $document->displayFileName());
+        return $disk->download($path, $document->displayFileName());
+    }
+
+    public function view(Document $document)
+    {
+        $diskName = $document->file_path ? 'local' : 'public';
+        $path = $document->file_path ?: $document->filePath;
+        $disk = \Illuminate\Support\Facades\Storage::disk($diskName);
+
+        abort_unless($path && $disk->exists($path), 404, 'File not found.');
+
+        return $disk->response($path, $document->displayFileName());
     }
 }

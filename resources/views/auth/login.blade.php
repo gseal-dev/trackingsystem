@@ -8,8 +8,8 @@
     <div class="d-flex align-items-center gap-3">
       <img src="{{ asset('images/dpwh-logo.png') }}" alt="DPWH Logo" style="height: 54px; width: 54px; object-fit: contain; background: white; border-radius: 50%; padding: 4px;">
       <div>
-        <h5 class="fw-bold mb-0 text-white" style="letter-spacing: -0.01em;">RECORDS MANAGEMENT</h5>
-        <small class="text-white-50">Document Tracking System</small>
+        <h5 class="fw-bold mb-0 text-white" style="letter-spacing: -0.01em;">DEPARTMENT OF PUBLIC WORKS AND HIGHWAYS</h5>
+        <small class="text-white-50">Records Management Section</small>
       </div>
     </div>
     <div class="my-auto py-5">
@@ -32,15 +32,14 @@
         <p class="text-muted" style="font-size: 0.9rem; margin: 0;">Log in to your account to continue</p>
       </div>
 
-      @if($errors->any())
-        <div class="alert alert-danger text-start py-2 px-3 mb-4 rounded-4" style="font-size: 0.85rem;"
-             id="loginError"
-             data-retry-after="{{ session('login_retry_after') ? session('login_retry_after')->timestamp : '' }}">
-          @foreach($errors->all() as $error)
-            <div>{{ $error }}</div>
-          @endforeach
+      @if(request()->boolean('expired'))
+        <div class="alert alert-warning text-start py-2 px-3 mb-4 rounded-4" style="font-size: 0.85rem;" role="status">
+          Your login session expired. Please enter your credentials again.
         </div>
       @endif
+
+      <div id="loginRetryBanner"
+           data-retry-after="{{ session('login_retry_after') ? session('login_retry_after')->timestamp : '' }}"></div>
 
       <form method="POST" action="{{ route('login') }}">
         @csrf
@@ -50,17 +49,18 @@
           <div class="icon-wrapper">
             <i class="bi bi-person"></i>
           </div>
-          <input 
-            type="text" 
-            name="login" 
-            id="login" 
-            class="input-pill" 
-            placeholder="Username or Email" 
-            value="{{ old('login') }}" 
-            required 
+          <input
+            type="text"
+            name="login"
+            id="login"
+            class="input-pill @error('login') is-invalid @enderror"
+            placeholder="Username or Email"
+            value="{{ old('login') }}"
+            required
             autofocus
           >
         </div>
+        <div class="login-error">{{ $errors->first('login') ?? '' }}</div>
 
         {{-- Password Field with Toggle Eye Icon --}}
         <div class="input-group-custom position-relative">
@@ -68,12 +68,12 @@
             <i class="bi bi-key"></i>
           </div>
           <div class="w-100 position-relative">
-            <input 
-              type="password" 
-              name="password" 
-              id="password" 
-              class="input-pill pe-5" 
-              placeholder="Password" 
+            <input
+              type="password"
+              name="password"
+              id="password"
+              class="input-pill pe-5 @error('login') is-invalid @enderror"
+              placeholder="Password"
               required
             >
             <button 

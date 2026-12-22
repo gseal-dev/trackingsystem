@@ -486,6 +486,17 @@
         font-size: 0.925rem;
         width: 100%;
       }
+      .input-pill.is-invalid {
+        border-color: #dc2626;
+      }
+      .login-error {
+        margin-top: 0.4rem;
+        color: #dc2626;
+        font-size: 0.78rem;
+        font-weight: 600;
+        display: block;
+        min-height: 1.1rem;
+      }
       textarea.form-control {
         border-radius: 20px !important;
       }
@@ -631,14 +642,18 @@
         font-size: 1.5rem;
         cursor: pointer;
       }
-      .sidebar-toggle:hover { background: rgba(0,18,83,0.12); }
-      .sidebar-heading,
+      .sidebar-toggle:hover { background: rgba(0,18,83,0.12); }      .sidebar-heading,
       .sidebar-label {
         white-space: nowrap;
         opacity: 0;
         visibility: hidden;
         transition: opacity 0.15s ease;
       }
+      .sidebar-toggle-mobile { display: none; }
+      .sidebar-toggle-desktop { display: block; }
+      /* Mobile-only toggles: hidden on desktop, shown only inside mobile media query */
+      .sidebar-toggle-mobile-closed { display: none; }
+      .sidebar-toggle-mobile-open { display: none; }
       body.sidebar-expanded .sidebar-heading,
       body.sidebar-expanded .sidebar-label {
         opacity: 1;
@@ -738,6 +753,8 @@
       .dashboard-container.wide,
       .page-card { min-width: 0; }
       .sidebar-overlay { display: none; }
+      /* On mobile the sidebar slides in/out from the left. The toggle stays
+         reachable so users can open it even when the sidebar is hidden. */
       @media (max-width: 767.98px) {
         body:not(.login-page) .official-dpwh-header,
         body.sidebar-expanded:not(.login-page) .official-dpwh-header {
@@ -749,10 +766,84 @@
           top: 0;
           transform: translateX(calc(-1 * var(--sidebar-expanded-width)));
           transition: transform 0.25s ease;
+          z-index: 1110;
         }
         body.sidebar-expanded .app-sidebar {
           width: var(--sidebar-expanded-width);
           transform: translateX(0);
+        }
+        /* On mobile the sidebar slides in/out. Two toggles:
+         * - .sidebar-toggle-mobile-closed: beside the DPWH logo inside the
+           header, so it stays side-by-side with the logo and never overlaps it.
+           Hidden once the sidebar opens.
+         * - .sidebar-toggle-mobile-open: inside `.sidebar-top` at its top-right,
+           absolute-positioned so it follows the sidebar as it slides in/out and
+           reads as the sidebar's close handle. Hidden when closed. */
+        .sidebar-toggle-mobile-closed {
+          display: block;
+          z-index: 1120;
+          background: transparent;
+          color: #001253;
+          border: none;
+          border-radius: 8px;
+          width: 40px;
+          height: 40px;
+        }
+        .sidebar-toggle-mobile-closed:hover { background: rgba(0,18,83,0.12); }
+        .sidebar-toggle-mobile-closed .bi {
+          color: #001253;
+          font-size: 1.5rem;
+        }
+        /* Hamburger beside the DPWH logo inside the header (mobile only) */
+        .header-logo-left {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+        .sidebar-toggle-desktop {
+          display: none;
+        }
+
+        /* Seat the open-state toggle inside `.sidebar-top` at its top-right,
+           following the sidebar as it slides in/out. */
+        .app-sidebar .sidebar-top {
+          position: relative;
+          display: flex;
+          align-items: center;
+        }
+        .sidebar-toggle-mobile-open {
+          width: 40px;
+          height: 40px;
+          display: none;
+          position: absolute;
+          right: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          place-items: center;
+          background: transparent;
+          color: #001253;
+          border: none;
+          border-radius: 8px;
+          font-size: 1.5rem;
+          cursor: pointer;
+          z-index: 1160;
+        }
+        .sidebar-toggle-mobile-open:hover { background: rgba(0,18,83,0.12); }
+        .sidebar-toggle-mobile-open .bi {
+          color: #001253;
+        }
+        body.sidebar-expanded .sidebar-toggle-mobile-open {
+          display: grid;
+          place-items: center;
+        }
+        body.sidebar-expanded .sidebar-toggle-mobile-closed {
+          display: none;
+        }
+
+        /* Ensure the top-right close handle has clearance so it never collides
+           with the "DPWH" label text in `.sidebar-top`. */
+        .app-sidebar .sidebar-top .sidebar-label {
+          margin-right: 56px;
         }
         .app-sidebar .sidebar-heading,
         .app-sidebar .sidebar-label {
@@ -764,13 +855,18 @@
           margin-left: 0;
           width: 100%;
           padding: 1rem;
+          transition: none;
         }
         body.sidebar-expanded .sidebar-overlay {
           display: block;
           position: fixed;
-          inset: var(--sidebar-top) 0 0;
+          inset: 0 0 0 0;
           background: rgba(15, 23, 42, 0.45);
-          z-index: 1070;
+          z-index: 1100;
+        }
+        /* When open on mobile, sidebar should paint above the header. */
+        body.sidebar-expanded .official-dpwh-header {
+          z-index: 1050;
         }
       }
     </style>
@@ -781,11 +877,16 @@
     <header class="official-dpwh-header">
       <div class="header-inner">
         <div class="header-logo-left">
+          <!-- Mobile closed-state toggle: swapped to sit before the logo image. -->
+          <button type="button" class="sidebar-toggle sidebar-toggle-mobile-closed" id="sidebarToggleMobileClosed"
+                  aria-label="Expand sidebar" aria-expanded="false" aria-controls="appSidebar">
+            <i class="bi bi-list"></i>
+          </button>
           <img src="{{ asset('images/dpwh-logo.png') }}" alt="DPWH Seal" style="height: 38px; width: 38px; object-fit: contain; mix-blend-mode: multiply;">
         </div>
         <div class="header-titles text-center">
-          <div class="header-dept-name">RECORDS MANAGEMENT</div>
-          <div class="header-slogan">We love others as we love ourselves</div>
+          <div class="header-dept-name">DPWH</div>
+          <div class="header-slogan">Records Management Section</div>
         </div>
         <div class="header-logo-right">
           <img src="{{ asset('images/bagong-pilipinas.webp') }}" alt="Bagong Pilipinas" style="height: 38px; width: 38px; object-fit: contain; mix-blend-mode: multiply;">
@@ -794,78 +895,86 @@
       <div class="header-banner-stripe"></div>
     </header>
     @auth
-    @php $role = auth()->user()->role?->roleName; @endphp
-    <aside class="app-sidebar" id="appSidebar">
-      <div class="sidebar-top">
-        <button type="button" class="sidebar-toggle" id="sidebarToggle"
-                aria-label="Expand sidebar" aria-expanded="false" aria-controls="appSidebar">
-          <i class="bi bi-list"></i>
-        </button>
-        <span class="sidebar-label" style="font-weight: 600;">DPWH</span>
-      </div>
-      <div class="sidebar-menu">
-        @if($role === 'Admin')
-          <a href="{{ route('dashboard') }}"
-             class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Dashboard">
-            <i class="bi bi-grid-fill"></i><span class="sidebar-label">Dashboard</span>
-          </a>
-          <a href="{{ route('admin.documents') }}"
-             class="sidebar-link {{ request()->routeIs('admin.documents*') ? 'active' : '' }}" title="Documents List">
-            <i class="bi bi-folder2-open"></i><span class="sidebar-label">Documents List</span>
-          </a>
-          <a href="{{ route('admin.userManagement.admins') }}"
-             class="sidebar-link {{ request()->routeIs('admin.userManagement.admins') ? 'active' : '' }}" title="Users List">
-            <i class="bi bi-people-fill"></i><span class="sidebar-label">Users List</span>
-          </a>
-          <a href="{{ route('admin.userManagement.history') }}"
-             class="sidebar-link {{ request()->routeIs('admin.userManagement.history') ? 'active' : '' }}" title="History">
-            <i class="bi bi-clock-history"></i><span class="sidebar-label">History</span>
-          </a>
-          <a href="{{ route('admin.userManagement.securityHistory') }}"
-             class="sidebar-link {{ request()->routeIs('admin.userManagement.securityHistory') ? 'active' : '' }}" title="Security History">
-            <i class="bi bi-shield-check"></i><span class="sidebar-label">Security History</span>
-          </a>
-          
-        @elseif($role === 'Staff')
-          <a href="{{ route('dashboard') }}"
-             class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Dashboard">
-            <i class="bi bi-grid-fill"></i><span class="sidebar-label">Dashboard</span>
-          </a>
-          <a href="{{ route('staff.documents') }}"
-             class="sidebar-link {{ request()->routeIs('staff.documents') ? 'active' : '' }}" title="Documents List">
-            <i class="bi bi-folder2-open"></i><span class="sidebar-label">Documents List</span>
-          </a>
-          <a href="{{ route('staff.document.create') }}"
-             class="sidebar-link {{ request()->routeIs('staff.document.create') ? 'active' : '' }}" title="Add Document">
-            <i class="bi bi-file-earmark-plus"></i><span class="sidebar-label">Add Document</span>
-          </a>
-          <a href="{{ route('staff.history') }}"
-             class="sidebar-link {{ request()->routeIs('staff.history') ? 'active' : '' }}" title="History">
-            <i class="bi bi-clock-history"></i><span class="sidebar-label">History</span>
-          </a>
-        @endif
-      </div>
-      <div class="sidebar-footer">
-        @if($role === 'Staff')
-          <a href="{{ route('staff.settings') }}"
-             class="sidebar-user sidebar-profile {{ request()->routeIs('staff.settings*') ? 'active' : '' }}" title="Account Settings">
-            <i class="bi bi-person-circle"></i>
-            <span class="sidebar-label">{{ auth()->user()->username ?? auth()->user()->firstName }}</span>
-          </a>
-        @else
-          <div class="sidebar-user">
-            <i class="bi bi-person-circle"></i>
-            <span class="sidebar-label">{{ auth()->user()->username ?? auth()->user()->firstName }}</span>
-          </div>
-        @endif
-        <form method="POST" action="{{ route('logout') }}">
-          @csrf
-          <button type="submit" class="sidebar-link sidebar-logout" title="Logout">
-            <i class="bi bi-box-arrow-right"></i><span class="sidebar-label">Logout</span>
+    @php
+      $role = auth()->user()->role?->roleName;
+      $isStaff = filled($role) && in_array($role, \App\Models\User::STAFF_ROLES, true);
+    @endphp
+      <aside class="app-sidebar" id="appSidebar">
+        <div class="sidebar-top">
+          <button type="button" class="sidebar-toggle sidebar-toggle-desktop" id="sidebarToggleDesktop"
+                  aria-label="Expand sidebar" aria-expanded="false" aria-controls="appSidebar">
+            <i class="bi bi-list"></i>
           </button>
-        </form>
-      </div>
-    </aside>
+          <!-- Mobile open-state toggle: follows the sidebar and sits at its top-right corner when open. -->
+          <button type="button" class="sidebar-toggle sidebar-toggle-mobile-open" id="sidebarToggleMobileOpen"
+                  aria-label="Collapse sidebar" aria-expanded="false" aria-controls="appSidebar">
+            <i class="bi bi-x-lg"></i>
+          </button>
+          <span class="sidebar-label" style="font-weight: 600;">DPWH</span>
+        </div>
+        <div class="sidebar-menu">
+          @if($role === 'Admin')
+            <a href="{{ route('dashboard') }}"
+               class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Dashboard">
+              <i class="bi bi-grid-fill"></i><span class="sidebar-label">Dashboard</span>
+            </a>
+            <a href="{{ route('admin.documents') }}"
+               class="sidebar-link {{ request()->routeIs('admin.documents*') ? 'active' : '' }}" title="Documents List">
+              <i class="bi bi-folder2-open"></i><span class="sidebar-label">Documents List</span>
+            </a>
+            <a href="{{ route('admin.userManagement.admins') }}"
+               class="sidebar-link {{ request()->routeIs('admin.userManagement.admins') ? 'active' : '' }}" title="Users List">
+              <i class="bi bi-people-fill"></i><span class="sidebar-label">Users List</span>
+            </a>
+            <a href="{{ route('admin.userManagement.history') }}"
+               class="sidebar-link {{ request()->routeIs('admin.userManagement.history') ? 'active' : '' }}" title="History">
+              <i class="bi bi-clock-history"></i><span class="sidebar-label">History</span>
+            </a>
+            <a href="{{ route('admin.userManagement.securityHistory') }}"
+               class="sidebar-link {{ request()->routeIs('admin.userManagement.securityHistory') ? 'active' : '' }}" title="Security History">
+              <i class="bi bi-shield-check"></i><span class="sidebar-label">Security History</span>
+            </a>
+
+          @elseif($isStaff)
+            <a href="{{ route('dashboard') }}"
+               class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Dashboard">
+              <i class="bi bi-grid-fill"></i><span class="sidebar-label">Dashboard</span>
+            </a>
+            <a href="{{ route('staff.documents') }}"
+               class="sidebar-link {{ request()->routeIs('staff.documents*') ? 'active' : '' }}" title="Documents List">
+              <i class="bi bi-folder2-open"></i><span class="sidebar-label">Documents List</span>
+            </a>
+            <a href="{{ route('staff.document.create') }}"
+               class="sidebar-link {{ request()->routeIs('staff.document.create') ? 'active' : '' }}" title="Add Document">
+              <i class="bi bi-file-earmark-plus"></i><span class="sidebar-label">Add Document</span>
+            </a>
+            <a href="{{ route('staff.history') }}"
+               class="sidebar-link {{ request()->routeIs('staff.history') ? 'active' : '' }}" title="History">
+              <i class="bi bi-clock-history"></i><span class="sidebar-label">History</span>
+            </a>
+          @endif
+        </div>
+        <div class="sidebar-footer">
+          @if($isStaff)
+            <a href="{{ route('staff.settings') }}"
+               class="sidebar-user sidebar-profile {{ request()->routeIs('staff.settings*') ? 'active' : '' }}" title="Account Settings">
+              <i class="bi bi-person-circle"></i>
+              <span class="sidebar-label">{{ auth()->user()->username ?? auth()->user()->firstName }}</span>
+            </a>
+          @else
+            <div class="sidebar-user">
+              <i class="bi bi-person-circle"></i>
+              <span class="sidebar-label">{{ auth()->user()->username ?? auth()->user()->firstName }}</span>
+            </div>
+          @endif
+          <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="sidebar-link sidebar-logout" title="Logout">
+              <i class="bi bi-box-arrow-right"></i><span class="sidebar-label">Logout</span>
+            </button>
+          </form>
+        </div>
+      </aside>
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
     {{-- Session idle-timeout warning modal --}}
@@ -968,38 +1077,6 @@
     <main class="main-content">
       @yield('content')
     </main>
-    @php
-      $flashSuccess = session('success');
-      $flashError = session('error');
-      $flashMessage = $flashSuccess ?: $flashError;
-      $flashIsError = ! $flashSuccess && $flashError;
-    @endphp
-    @if($flashMessage)
-    <div class="modal fade" id="flashModal" tabindex="-1" aria-labelledby="flashModalMessage" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg text-center" style="border-radius: 8px; background-color: #ffffff; color: #1e293b;">
-          <div class="modal-body p-4">
-            <div class="mb-2" style="font-size: 2.75rem; line-height: 1; color: {{ $flashIsError ? '#dc2626' : '#16a34a' }};">
-              <i class="bi {{ $flashIsError ? 'bi-x-circle-fill' : 'bi-check-circle-fill' }}"></i>
-            </div>
-            <p id="flashModalMessage" class="fw-semibold mb-1">{{ $flashMessage }}</p>
-            @if(session('undo_delete_title'))
-              <p class="text-muted small mb-0">{{ session('undo_delete_title') }}</p>
-            @endif
-            <div class="d-flex justify-content-center gap-2 mt-4">
-              @if(session('undo_delete_id') && \Illuminate\Support\Facades\Route::has('staff.document.undo'))
-                <form method="POST" action="{{ route('staff.document.undo', session('undo_delete_id')) }}" class="m-0">
-                  @csrf
-                  <button type="submit" class="btn btn-outline-dark px-4" style="border-radius: 4px;">Undo</button>
-                </form>
-              @endif
-              <button type="button" class="btn px-4 text-white" style="border-radius: 4px; background-color: #001253;" data-bs-dismiss="modal">OK</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    @endif
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
@@ -1025,13 +1102,6 @@
         });
       });
     </script>
-    @if($flashMessage)
-    <script>
-      document.addEventListener('DOMContentLoaded', function () {
-        new bootstrap.Modal(document.getElementById('flashModal')).show();
-      });
-    </script>
-    @endif
     <script>
       (function(){
         const root = document.body;
@@ -1051,6 +1121,14 @@
         const targets = () => document.querySelectorAll('[data-live-refresh][id]');
         if (!targets().length) return;
         let timer = null, busy = false, lastHtml = {};
+        let refreshVersion = 0, documentSearchPending = false;
+        document.addEventListener('document-search-started', function () {
+          refreshVersion++;
+          documentSearchPending = true;
+        });
+        window.addEventListener('pageshow', function () {
+          documentSearchPending = false;
+        });
         function userIsBusy() {
           if (document.querySelector('.modal.show')) return true;
           const el = document.activeElement;
@@ -1058,19 +1136,23 @@
                     /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
         }
         async function refresh() {
-          if (busy || document.hidden || userIsBusy()) return;
+          if (busy || document.hidden || documentSearchPending || userIsBusy()) return;
           busy = true;
+          const requestVersion = refreshVersion;
           try {
             const res = await fetch(window.location.href, {
               headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
               credentials: 'same-origin',
               cache: 'no-store'
             });
+            if (requestVersion !== refreshVersion || documentSearchPending) return;
             if (!res.ok || res.redirected && new URL(res.url).pathname.startsWith('/login')) {
               if (res.status === 401 || res.status === 419 || res.redirected) window.location.reload();
               return;
             }
-            const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            const html = await res.text();
+            if (requestVersion !== refreshVersion || documentSearchPending) return;
+            const doc = new DOMParser().parseFromString(html, 'text/html');
             let changed = false;
             targets().forEach(function (el) {
               const fresh = doc.getElementById(el.id);
@@ -1102,20 +1184,28 @@
       (function () {
         const body = document.body;
         const sidebar = document.getElementById('appSidebar');
-        const toggle = document.getElementById('sidebarToggle');
+        const toggles = [
+          document.getElementById('sidebarToggleDesktop'),
+          document.getElementById('sidebarToggleMobileClosed'),
+          document.getElementById('sidebarToggleMobileOpen'),
+        ].filter(Boolean);
         const overlay = document.getElementById('sidebarOverlay');
 
-        if (!sidebar || !toggle) return;
+        if (!sidebar || toggles.length === 0) return;
 
         function setSidebarExpanded(expanded, save = true) {
           body.classList.toggle('sidebar-expanded', expanded);
-          toggle.setAttribute('aria-expanded', String(expanded));
-          toggle.setAttribute('aria-label', expanded ? 'Collapse sidebar' : 'Expand sidebar');
+          toggles.forEach(function (toggle) {
+            toggle.setAttribute('aria-expanded', String(expanded));
+            toggle.setAttribute('aria-label', expanded ? 'Collapse sidebar' : 'Expand sidebar');
 
-          const icon = toggle.querySelector('i');
-          if (icon) {
-            icon.className = expanded ? 'bi bi-layout-sidebar-inset' : 'bi bi-list';
-          }
+            const icon = toggle.querySelector('i');
+            if (icon) {
+              // Same icon pattern for desktop and mobile: hamburger when
+              // collapsed, layout-sidebar-inset when expanded.
+              icon.className = expanded ? 'bi bi-layout-sidebar-inset' : 'bi bi-list';
+            }
+          });
 
           if (save) {
             localStorage.setItem('sidebar-expanded', String(expanded));
@@ -1126,9 +1216,24 @@
         const savedState = localStorage.getItem('sidebar-expanded') === 'true';
         setSidebarExpanded(savedState, false);
 
-        toggle.addEventListener('click', function () {
-          const willExpand = !body.classList.contains('sidebar-expanded');
-          setSidebarExpanded(willExpand, true);
+        toggles.forEach(function (toggle) {
+          toggle.addEventListener('click', function () {
+            const willExpand = !body.classList.contains('sidebar-expanded');
+            setSidebarExpanded(willExpand, true);
+          });
+        });
+
+        // On mobile only, close the sidebar when a nav link is clicked so it
+        // doesn't stay open after navigating to another page.
+        document.querySelectorAll('.sidebar-link').forEach(function (link) {
+          link.addEventListener('click', function () {
+            // Desktop (wider than 767.98px): keep sidebar open even after
+            // clicking a link.
+            if (window.innerWidth > 767.98) return;
+            if (body.classList.contains('sidebar-expanded')) {
+              setSidebarExpanded(false, true);
+            }
+          });
         });
 
         if (overlay) {

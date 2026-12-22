@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,10 +17,17 @@ class EnsureRole
     {
         $role = $request->user()?->role?->roleName;
 
-        if (! $role || ! in_array($role, $roles, true)) {
+        if (! $role) {
             abort(403, 'You do not have permission to do this.');
         }
 
-        return $next($request);
+        // "Staff" matches any staff variant (Issuance, Incoming, Outgoing).
+        foreach ($roles as $required) {
+            if ($role === $required || ($required === 'Staff' && in_array($role, User::STAFF_ROLES, true))) {
+                return $next($request);
+            }
+        }
+
+        abort(403, 'You do not have permission to do this.');
     }
 }

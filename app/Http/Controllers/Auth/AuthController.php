@@ -73,7 +73,7 @@ class AuthController extends Controller
             SecurityHistory::record($user, 'login_failed', 'Failed login attempt for ' . $login);
 
             return back()->withErrors([
-                'login' => 'Invalid login credentials.',
+                'login' => 'Password invalid.',
             ])->withInput(['login' => $login]);
         }
 

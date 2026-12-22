@@ -131,11 +131,11 @@
         <!-- Section Header with Title and Export Button -->
         <div class="section-header d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
           <div class="d-flex flex-column gap-1">
-            <h2 class="section-subtitle mb-1">Documents</h2>
-            <p class="text-muted mb-0 small">Add and delete documents</p>
+            <h2 class="section-subtitle mb-1">Documents <span class="badge bg-primary">{{ ucfirst($docType ?? 'All') }}</span></h2>
+            <p class="text-muted mb-0 small">Add documents</p>
           </div>
           <div class="d-flex gap-2 align-items-center">
-            <a href="{{ route('staff.documents.export', request()->only(['q', 'date_from', 'date_to', 'department'])) }}" class="btn btn-outline-success fw-bold px-3 py-2 rounded-2 d-inline-flex align-items-center gap-2" id="export-documents-btn" style="border-width: 2px;" title="Exports every document matching the current filters">
+            <a href="{{ route('staff.documents.export', request()->only(['q', 'date_from', 'date_to', 'department', 'type'])) }}" class="btn btn-outline-success fw-bold px-3 py-2 rounded-2 d-inline-flex align-items-center gap-2" id="export-documents-btn" style="border-width: 2px;" title="Exports every document matching the current filters">
               <i class="bi bi-file-earmark-spreadsheet"></i>
               <span>Export Excel</span>
             </a>
@@ -144,7 +144,7 @@
 
         {{-- Active filter chips --}}
         @php
-          $hasFilters = request()->filled(['q', 'date_from', 'date_to', 'department']);
+          $hasFilters = request()->filled(['q', 'date_from', 'date_to', 'department', 'type']);
         @endphp
 
         @if($hasFilters)
@@ -167,6 +167,12 @@
                 @php $deptName = \App\Models\Department::where('depID', request('department'))->value('depName') ?? request('department'); @endphp
                 <a href="{{ route('staff.documents', array_filter(array_merge(request()->query(), ['department' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
                   <span>{{ e($deptName) }}</span>
+                  <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
+                </a>
+              @endif
+              @if(request('type'))
+                <a href="{{ route('staff.documents', array_filter(array_merge(request()->query(), ['type' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
+                  <span>{{ ucfirst(request('type')) }}</span>
                   <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
                 </a>
               @endif
@@ -210,11 +216,14 @@
                 </select>
               </div>
 
+              {{-- Staff are locked to their own document type, so no
+                   type switcher is offered. The active type is shown in
+                   the subtitle badge above. --}}
+
               <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-outline-secondary w-50" style="height: 48px; border-radius: 4px;">Apply</button>
                 <a href="{{ route('staff.documents') }}" class="btn btn-outline-danger w-50 d-inline-flex align-items-center justify-content-center" style="height: 48px; border-radius: 4px;">Reset</a>
               </div>
-            </div>
 
             <!-- Rows per page helper bar -->
             <div class="d-flex align-items-center justify-content-end mt-3">
@@ -243,7 +252,7 @@
                 <tr>
                   <th>Reference Number</th>
                   <th>From Office</th>
-                  <!-- <th>Type</th> -->
+                  <th>Type</th>
                   <th>Subject</th>
                   <th>Uploaded by</th>
                   <th>Date</th>
@@ -261,10 +270,11 @@
                   <tr>
                     <td class="fw-bold">{{ $document->documentNo }}</td>
                     <td>{{ $document->department->depName ?? '-' }}</td>
+                    <td class="text-uppercase">{{ $document->type ?? '-' }}</td>
                     <td>{{ $document->title }}</td>
-                    <td>{{ $uploader }}</td>
+                    <td class="text-muted">{{ $uploader }}</td>
                     <td class="text-muted">{{ $document->documentDate ? \Carbon\Carbon::parse($document->documentDate)->format('F d, Y') : $document->created_at?->format('F d, Y') }}</td>
-                    <td class="text-muted">{{ $document->created_at ? \Carbon\Carbon::parse($document->created_at)->format('F d, Y') : '-' }}</td>
+                    <td class="text-muted">{{ $document->created_at ? $document->created_at->copy()->timezone(\App\Models\Document::DISPLAY_TIMEZONE)->format('F d, Y \a\t h:i A') : '-' }}</td>
                     <td>
                       <div class="actions-cell justify-content-end">
                         <button type="button" class="btn-action" title="View details" data-doc-view="{{ json_encode($document->viewData()) }}">
@@ -275,7 +285,7 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="9" class="text-center py-5 text-muted">
+                    <td colspan="8" class="text-center py-5 text-muted">
                       <i class="bi bi-folder-x display-4 mb-3 d-block"></i>
                       No documents found.
                     </td>
@@ -301,11 +311,28 @@
   (function () {
     const input = document.getElementById('staff-doc-search');
     let timer = null;
+    function submitSearch() {
+      clearTimeout(timer);
+      timer = null;
+      document.dispatchEvent(new CustomEvent('document-search-started'));
+      input.form.requestSubmit();
+    }
+
     input.addEventListener('input', function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { input.form.submit(); }, 450);
+      sessionStorage.setItem('documentSearchRefocus', '1');
+      document.dispatchEvent(new CustomEvent('document-search-started'));
+      timer = setTimeout(submitSearch, 350);
     });
-    if (input.value) {
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        sessionStorage.setItem('documentSearchRefocus', '1');
+        submitSearch();
+      }
+    });
+    if (input.value || sessionStorage.getItem('documentSearchRefocus') === '1') {
+      sessionStorage.removeItem('documentSearchRefocus');
       input.focus({ preventScroll: true });
       input.setSelectionRange(input.value.length, input.value.length);
     }

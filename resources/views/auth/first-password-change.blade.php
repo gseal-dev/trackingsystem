@@ -17,7 +17,7 @@
   .pw-toggle { position: absolute; top: 50%; right: 0.6rem; transform: translateY(-50%); background: transparent; border: 0; cursor: pointer; color: #64748b; padding: 0.25rem; line-height: 1; }
   .pw-toggle:hover { color: #001253; }
   .pw-hint { margin-top: 0.35rem; font-size: 0.75rem; color: #6b7280; }
-  .pw-error { margin-top: 0.4rem; color: #dc2626; font-size: 0.78rem; font-weight: 600; }
+  .pw-error { margin-top: 0.4rem; color: #dc2626; font-size: 0.78rem; font-weight: 600; min-height: 1.15rem; }
   .pw-btn { display: block; width: 100%; padding: 0.7rem 1.25rem; background: #001253; color: #ffffff; border: 0; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-top: 1.5rem; }
   .pw-btn:hover { background: #0a2a8a; }
   .pw-actions { margin-top: 1.25rem; text-align: center; }
@@ -35,18 +35,10 @@
       <p>Welcome, <strong>{{ $fullName ?: $username }}</strong>. Your account was created with a temporary password.</p>
     </div>
 
-    <div class="pw-banner">
+    <!-- <div class="pw-banner">
       <i class="bi bi-shield-exclamation"></i>
       You must change your password before you can access any other part of the system.
-    </div>
-
-    @if($errors->any())
-      <div class="alert alert-danger text-start py-2 px-3 rounded-4 mb-3" style="font-size: 0.85rem;">
-        @foreach($errors->all() as $error)
-          <div>{{ $error }}</div>
-        @endforeach
-      </div>
-    @endif
+    </div> -->
 
     <form method="POST" action="{{ route('staff.first-password-change.update') }}" autocomplete="off">
       @csrf
@@ -61,7 +53,7 @@
             <i class="bi bi-eye-slash"></i>
           </button>
         </div>
-        @error('current_password') <div class="pw-error">{{ $message }}</div> @enderror
+        <div class="pw-error">{{ $errors->first('current_password') ?? '' }}</div>
       </div>
 
       <div class="mb-2">
@@ -75,7 +67,7 @@
           </button>
         </div>
         <div class="pw-hint">At least 8 characters.</div>
-        @error('password') <div class="pw-error">{{ $message }}</div> @enderror
+        <div class="pw-error">{{ $errors->first('password') ?? '' }}</div>
       </div>
 
       <div class="mb-3">
@@ -93,7 +85,10 @@
     </form>
 
     <div class="pw-actions" style="margin-top: 0.75rem;">
-      <a href="{{ route('logout') }}" class="pw-link">Or, sign out instead</a>
+      <form id="logoutForm" method="POST" action="{{ route('logout') }}" style="display:none;">
+        @csrf
+      </form>
+      <a href="#" class="pw-link" onclick="event.preventDefault(); document.getElementById('logoutForm').submit();">Or, sign out instead</a>
     </div>
   </div>
 </div>

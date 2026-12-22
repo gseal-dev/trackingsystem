@@ -19,8 +19,22 @@ class RoleSeeder extends Seeder
             ],
             [
                 'roleID' => 2,
-                'roleName' => 'Staff',
+                'roleName' => 'Issuance',
                 'description' => 'Responsible for receiving and Processing of Document',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'roleID' => 3,
+                'roleName' => 'Incoming',
+                'description' => 'Handles incoming documents only',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'roleID' => 4,
+                'roleName' => 'Outgoing',
+                'description' => 'Handles outgoing documents only',
                 'created_at' => now(),
                 'updated_at' => now(),
             ],

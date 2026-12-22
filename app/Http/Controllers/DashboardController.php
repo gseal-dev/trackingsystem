@@ -13,10 +13,24 @@ class DashboardController extends Controller
         $user = auth()->user();
         $role = $user->role ? $user->role->roleName : null;
 
+        // Any staff variant (Issuance, Incoming, Outgoing) reaches the staff dashboard.
+        if (in_array($role, \App\Models\User::STAFF_ROLES, true)) {
+            return app(StaffDocumentController::class)->index(request());
+        }
+
         switch ($role) {
             case 'Admin':
                 $users = \App\Models\User::with('role')->get();
                 $totalDocuments = \App\Models\Document::count();
+                $documentTypeCounts = \App\Models\Document::query()
+                    ->select('type')
+                    ->selectRaw('COUNT(*) as total')
+                    ->whereIn('type', ['incoming', 'outgoing', 'issuance'])
+                    ->groupBy('type')
+                    ->pluck('total', 'type');
+                $incomingDocuments = (int) $documentTypeCounts->get('incoming', 0);
+                $outgoingDocuments = (int) $documentTypeCounts->get('outgoing', 0);
+                $issuanceDocuments = (int) $documentTypeCounts->get('issuance', 0);
                 $totalUsers = $users->count();
                 // Documents per department (one aggregate query for the chart)
                 $documentsByDept = \App\Models\Document::query()
@@ -28,9 +42,10 @@ class DashboardController extends Controller
                     return $u->role->roleName ?? 'Unassigned';
                 })->map->count();
 
-                return view('admin.dashboard', compact('totalDocuments', 'totalUsers', 'documentsByDept', 'usersByRole'));
-            case 'Staff':
-                return app(StaffDocumentController::class)->index(request());
+                return view('admin.dashboard', compact(
+                    'totalDocuments', 'incomingDocuments', 'outgoingDocuments', 'issuanceDocuments',
+                    'totalUsers', 'documentsByDept', 'usersByRole'
+                ));
             default:
                 abort(403, 'Unauthorized or role not set.');
         }
@@ -41,6 +56,9 @@ class DashboardController extends Controller
     {
         return \App\Models\Document::with(['department', 'owner'])
             ->dateFilter($request->input('year'), $request->input('month'), $request->input('day'))
+            ->when(in_array($request->input('type'), ['incoming', 'outgoing', 'issuance'], true), function ($q) use ($request) {
+                return $q->where('type', $request->input('type'));
+            })
             ->search($request->input('q'), true)
             ->orderByDesc('documentDate')
             ->orderByDesc('created_at')

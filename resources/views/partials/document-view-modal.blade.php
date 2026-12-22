@@ -65,7 +65,7 @@
             <div class="doc-info-row"><div class="doc-info-label">Reference No.</div><div class="doc-info-value" data-doc-field="referenceNo"></div></div>
             <div class="doc-info-row"><div class="doc-info-label">Subject</div><div class="doc-info-value" data-doc-field="subject"></div></div>
             <div class="doc-info-row"><div class="doc-info-label">From Office</div><div class="doc-info-value" data-doc-field="office"></div></div>
-            <!-- <div class="doc-info-row"><div class="doc-info-label">Type</div><div class="doc-info-value text-uppercase" data-doc-field="type"></div></div> -->
+            <div class="doc-info-row"><div class="doc-info-label">Type</div><div class="doc-info-value text-uppercase" data-doc-field="type"></div></div>
             <div class="doc-info-row"><div class="doc-info-label">Document Date</div><div class="doc-info-value" data-doc-field="date"></div></div>
             <div class="doc-info-row"><div class="doc-info-label">Description</div><div class="doc-info-value" data-doc-field="description"></div></div>
           </div>
@@ -92,6 +92,17 @@
                 <input type="text" name="fromOffice" id="editFromOffice"
                        class="edit-input" placeholder="FROM OFFICE"
                        value="{{ old('fromOffice') ?? '' }}" required>
+              </div>
+            </div>
+            <div class="doc-info-row">
+              <div class="doc-info-label">Document Type</div>
+              <div class="doc-info-value">
+                <select name="type" id="editDocumentType" class="edit-input" required>
+                  <option value="" {{ old('type') ? '' : 'selected' }}>Select document type</option>
+                  <option value="incoming" {{ old('type') === 'incoming' ? 'selected' : '' }}>Incoming</option>
+                  <option value="outgoing" {{ old('type') === 'outgoing' ? 'selected' : '' }}>Outgoing</option>
+                  <option value="issuance" {{ old('type') === 'issuance' ? 'selected' : '' }}>Issuance</option>
+                </select>
               </div>
             </div>
             <div class="doc-info-row">
@@ -262,6 +273,7 @@
         fill('editFromOffice', e.fromOffice);
         fill('editTitle', e.title);
         fill('editDocumentDate', e.documentDate);
+        fill('editDocumentType', e.type);
         const descEl = document.getElementById('editDescription');
         if (descEl) descEl.value = (doc.description && doc.description !== 'No description') ? doc.description : '';
       }

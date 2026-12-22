@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Admin Documents List')
 
@@ -114,7 +114,7 @@
             <p class="text-muted mb-0 small">Add and delete documents</p>
           </div>
           <div class="d-flex gap-2 align-items-center">
-            <a href="{{ route('admin.documents.export', request()->only(['year', 'month', 'day', 'q', 'date_from', 'date_to', 'department'])) }}" class="btn btn-outline-success fw-bold px-3 py-2 rounded-2 d-inline-flex align-items-center gap-2" id="export-documents-btn" style="border-width: 2px;" title="Exports every document matching the current filters">
+            <a href="{{ route('admin.documents.export', request()->only(['year', 'month', 'day', 'q', 'date_from', 'date_to', 'department', 'type', 'document_date', 'upload_date'])) }}" class="btn btn-outline-success fw-bold px-3 py-2 rounded-2 d-inline-flex align-items-center gap-2" id="export-documents-btn" style="border-width: 2px;" title="Exports every document matching the current filters">
               <i class="bi bi-file-earmark-spreadsheet"></i>
               <span>Export Excel</span>
             </a>
@@ -123,7 +123,7 @@
 
         {{-- Active filter chips --}}
         @php
-          $hasFilters = request()->filled(['q', 'date_from', 'date_to', 'department']);
+          $hasFilters = request()->filled(['q', 'date_from', 'date_to', 'department', 'type', 'document_date', 'upload_date']);
         @endphp
 
         @if($hasFilters)
@@ -138,7 +138,19 @@
               @endif
               @if(request('date_from') || request('date_to'))
                 <a href="{{ route('admin.documents', array_filter(array_merge(request()->query(), ['date_from' => null, 'date_to' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
-                  <span>{{ request('date_from') ?? 'Any' }} → {{ request('date_to') ?? 'Any' }}</span>
+                  <span>{{ request('date_from') ?? 'Any' }} â†’ {{ request('date_to') ?? 'Any' }}</span>
+                  <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
+                </a>
+              @endif
+              @if(request('document_date'))
+                <a href="{{ route('admin.documents', array_filter(array_merge(request()->query(), ['document_date' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
+                  <span>Doc Date: {{ e(request('document_date')) }}</span>
+                  <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
+                </a>
+              @endif
+              @if(request('upload_date'))
+                <a href="{{ route('admin.documents', array_filter(array_merge(request()->query(), ['upload_date' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
+                  <span>Uploaded: {{ e(request('upload_date')) }}</span>
                   <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
                 </a>
               @endif
@@ -146,6 +158,12 @@
                 @php $deptName = \App\Models\Department::where('depID', request('department'))->value('depName') ?? request('department'); @endphp
                 <a href="{{ route('admin.documents', array_filter(array_merge(request()->query(), ['department' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
                   <span>{{ e($deptName) }}</span>
+                  <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
+                </a>
+              @endif
+              @if(request('type'))
+                <a href="{{ route('admin.documents', array_filter(array_merge(request()->query(), ['type' => null]))) }}" class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 text-decoration-none small">
+                  <span>{{ ucfirst(request('type')) }}</span>
                   <i class="bi bi-x-circle fw-bold" style="font-size: 0.65rem;"></i>
                 </a>
               @endif
@@ -189,6 +207,16 @@
                 </select>
               </div>
 
+              <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted mb-1"><i class="bi bi-file-earmark me-1"></i> Document Type</label>
+                <select name="type" class="form-select">
+                  <option value="" {{ ! request('type') ? 'selected' : '' }}>All</option>
+                  <option value="incoming" {{ request('type') === 'incoming' ? 'selected' : '' }}>Incoming</option>
+                  <option value="outgoing" {{ request('type') === 'outgoing' ? 'selected' : '' }}>Outgoing</option>
+                  <option value="issuance" {{ request('type') === 'issuance' ? 'selected' : '' }}>Issuance</option>
+                </select>
+              </div>
+
               <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-outline-secondary w-50" style="height: 48px; border-radius: 4px;">Apply</button>
                 <a href="{{ route('admin.documents') }}" class="btn btn-outline-danger w-50 d-inline-flex align-items-center justify-content-center" style="height: 48px; border-radius: 4px;">Reset</a>
@@ -222,7 +250,7 @@
                 <tr>
                   <th>Reference Number</th>
                   <th>From Office</th>
-                  <!-- <th>Type</th> -->
+                  <th>Type</th>
                   <th>Subject</th>
                   <th>Uploaded By</th>
                   <th>Date</th>
@@ -240,10 +268,11 @@
                   <tr>
                     <td class="fw-bold">{{ $doc->documentNo }}</td>
                     <td>{{ $doc->department->depName ?? '-' }}</td>
+                    <td class="text-uppercase">{{ $doc->type ?? '-' }}</td>
                     <td>{{ $doc->title }}</td>
-                    <td>{{ $uploader }}</td>
+                    <td class="text-muted">{{ $uploader }}</td>
                     <td class="text-muted">{{ $doc->documentDate ? \Carbon\Carbon::parse($doc->documentDate)->format('F d, Y') : $doc->created_at?->format('F d, Y') }}</td>
-                    <td class="text-muted">{{ $doc->created_at ? \Carbon\Carbon::parse($doc->created_at)->format('F d, Y') : '-' }}</td>
+                    <td class="text-muted">{{ $doc->created_at ? $doc->created_at->copy()->timezone(\App\Models\Document::DISPLAY_TIMEZONE)->format('F d, Y \a\t h:i A') : '-' }}</td>
                     <td>
                       <div class="actions-cell justify-content-end">
                         <button type="button" class="btn-action" title="View details" data-doc-view="{{ json_encode($doc->viewData()) }}">
@@ -254,7 +283,7 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="9" class="text-center py-5 text-muted">
+                    <td colspan="8" class="text-center py-5 text-muted">
                       <i class="bi bi-folder-x display-4 mb-3 d-block"></i>
                       No documents found.
                     </td>
@@ -280,11 +309,28 @@
   (function () {
     const input = document.getElementById('admin-doc-search');
     let timer = null;
+    function submitSearch() {
+      clearTimeout(timer);
+      timer = null;
+      document.dispatchEvent(new CustomEvent('document-search-started'));
+      input.form.requestSubmit();
+    }
+
     input.addEventListener('input', function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { input.form.submit(); }, 450);
+      sessionStorage.setItem('documentSearchRefocus', '1');
+      document.dispatchEvent(new CustomEvent('document-search-started'));
+      timer = setTimeout(submitSearch, 350);
     });
-    if (input.value) {
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        sessionStorage.setItem('documentSearchRefocus', '1');
+        submitSearch();
+      }
+    });
+    if (input.value || sessionStorage.getItem('documentSearchRefocus') === '1') {
+      sessionStorage.removeItem('documentSearchRefocus');
       input.focus({ preventScroll: true });
       input.setSelectionRange(input.value.length, input.value.length);
     }

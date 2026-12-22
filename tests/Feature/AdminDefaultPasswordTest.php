@@ -216,4 +216,27 @@ public function test_the_success_message_tells_the_admin_to_hand_the_password_ov
         $this->assertStringContainsString('id="editPassword"', $html);
         $this->assertStringContainsString('id="editPasswordConfirmation"', $html);
     }
+
+    // ---- the default password modal -------------------------------------------------------------------
+
+    public function test_the_default_password_modal_does_not_reveal_the_current_default_password(): void
+    {
+        \App\Models\Setting::updateOrCreate(
+            ['key' => 'default_password'],
+            ['value' => 'Secret-Default-1']
+        );
+
+        $html = $this->actingAs($this->admin)->get(route('admin.userManagement.admins'))->assertOk()->getContent();
+
+        $start = strpos($html, 'id="defaultPasswordModal"');
+        $this->assertNotFalse($start, 'the default password modal is on the users page');
+
+        // the form that follows the modal opener
+        $modal = substr($html, $start, strpos($html, '</form>', $start) - $start + 7);
+
+        $this->assertStringContainsString('name="default_password"', $modal, 'the default password input is present');
+        $this->assertStringContainsString('value=""', $modal, 'the input is never pre-filled');
+        $this->assertStringNotContainsString('value="Secret-Default-1"', $modal, 'the current default password is not revealed');
+        $this->assertStringNotContainsString('Secret-Default-1', $modal, 'the default password value does not appear anywhere in the modal');
+    }
 }
