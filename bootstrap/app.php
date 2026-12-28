@@ -19,8 +19,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'ensure-password-changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
         ]);
 
-        // Log users off after 15 minutes of inactivity.
-        $middleware->append(\App\Http\Middleware\CheckSessionIdleTimeout::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (HttpException $exception, Request $request) {
