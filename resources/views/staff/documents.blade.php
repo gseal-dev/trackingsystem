@@ -188,9 +188,10 @@
               <label class="form-label fw-bold text-uppercase small text-secondary mb-1">
                 <i class="bi bi-search me-1"></i> Search Everything You Have Access To
               </label>
-              <div class="search-box w-100">
+              <div class="search-box d-flex align-items-center w-100">
                 <i class="bi bi-search"></i>
-                <input type="search" id="staff-doc-search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search reference number, subject, office, type..." autocomplete="off">
+                <input type="search" id="staff-doc-search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search reference number, subject, office, type..." autocomplete="off" style="flex: 1;">
+                <button type="submit" class="btn btn-outline-secondary ms-2" style="height: 48px; border-radius: 4px; white-space: nowrap;">Search</button>
               </div>
             </div>
 
@@ -307,35 +308,15 @@
 
 @push('scripts')
 <script>
-  // Search runs on the server (it has to look through every page, not just the 25 rows on screen)
+  // Search only runs when the user presses Enter or clicks Apply — no auto-search while typing.
   (function () {
     const input = document.getElementById('staff-doc-search');
-    let timer = null;
-    function submitSearch() {
-      clearTimeout(timer);
-      timer = null;
-      document.dispatchEvent(new CustomEvent('document-search-started'));
-      input.form.requestSubmit();
-    }
-
-    input.addEventListener('input', function () {
-      clearTimeout(timer);
-      sessionStorage.setItem('documentSearchRefocus', '1');
-      document.dispatchEvent(new CustomEvent('document-search-started'));
-      timer = setTimeout(submitSearch, 350);
-    });
     input.addEventListener('keydown', function (event) {
       if (event.key === 'Enter') {
         event.preventDefault();
-        sessionStorage.setItem('documentSearchRefocus', '1');
-        submitSearch();
+        input.form.requestSubmit();
       }
     });
-    if (input.value || sessionStorage.getItem('documentSearchRefocus') === '1') {
-      sessionStorage.removeItem('documentSearchRefocus');
-      input.focus({ preventScroll: true });
-      input.setSelectionRange(input.value.length, input.value.length);
-    }
   })();
 </script>
 @endpush

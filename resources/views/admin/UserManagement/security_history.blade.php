@@ -61,8 +61,9 @@
             <label class="form-label fw-bold text-uppercase small text-secondary mb-1">
               <i class="bi bi-search me-1"></i> Search Security History
             </label>
-            <div class="search-box w-100">
-              <input type="search" id="security-history-search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search action, IP, or user..." autocomplete="off">
+            <div class="search-box d-flex align-items-center gap-2 w-100">
+              <input type="search" id="security-history-search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search action, IP, or user..." autocomplete="off" style="flex: 1;">
+              <button type="submit" class="btn btn-outline-secondary" style="height: 48px; border-radius: 4px; white-space: nowrap;">Search</button>
             </div>
           </div>
 
@@ -131,13 +132,14 @@
 
 @push('scripts')
 <script>
-  // Search runs on the server (it has to look through every page, not just the rows on screen)
+  // Search only runs when the user presses Enter — no auto-search while typing.
   (function () {
     const input = document.getElementById('security-history-search');
-    let timer = null;
-    input.addEventListener('input', function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () { input.form.submit(); }, 450);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.form.submit();
+      }
     });
     if (input.value) {
       input.focus({ preventScroll: true });
