@@ -181,9 +181,10 @@
 
         <div class="table-toolbar">
           <form method="GET" action="{{ route('admin.userManagement.admins') }}" class="d-flex align-items-center gap-2 flex-wrap flex-grow-1 me-3">
-            <div class="search-box">
+            <div class="search-box d-flex align-items-center gap-2">
               <i class="bi bi-search"></i>
-              <input type="text" id="admin-user-search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search users..." autocomplete="off">
+              <input type="text" id="admin-user-search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search users..." autocomplete="off" style="flex: 1;">
+              <button type="submit" class="btn btn-outline-secondary" style="height: 48px; border-radius: 4px; white-space: nowrap;">Search</button>
             </div>
             @if(request('q'))
               <a href="{{ route('admin.userManagement.admins') }}" class="btn btn-outline-secondary px-3 py-2" style="border-radius: 4px;">Reset</a>
@@ -262,13 +263,14 @@
 
 @push('scripts')
 <script>
-  // Search runs on the server (it has to look through every page, not just the rows on screen)
+  // Search only runs when the user presses Enter — no auto-search while typing.
   (function () {
     const input = document.getElementById('admin-user-search');
-    let timer = null;
-    input.addEventListener('input', function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () { input.form.submit(); }, 450);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.form.submit();
+      }
     });
     if (input.value) {
       input.focus({ preventScroll: true });

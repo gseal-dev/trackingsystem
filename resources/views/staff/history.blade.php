@@ -225,9 +225,10 @@
               <label class="form-label fw-bold text-uppercase small text-secondary mb-1">
                 <i class="bi bi-search me-1"></i> Search History
               </label>
-              <div class="search-box w-100">
+              <div class="search-box d-flex align-items-center gap-2 w-100">
                 <i class="bi bi-search"></i>
-                <input type="search" id="staff-history-search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search reference number, subject, office, user..." autocomplete="off">
+                <input type="search" id="staff-history-search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search reference number, subject, office, user..." autocomplete="off" style="flex: 1;">
+                <button type="submit" class="btn btn-outline-secondary" style="height: 48px; border-radius: 4px; white-space: nowrap;">Search</button>
               </div>
             </div>
 
@@ -344,13 +345,14 @@
 
 @push('scripts')
 <script>
-  // Search runs on the server (it has to look through every page, not just the 25 rows on screen)
+  // Search only runs when the user presses Enter or clicks Apply — no auto-search while typing.
   (function () {
     const input = document.getElementById('staff-history-search');
-    let timer = null;
-    input.addEventListener('input', function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () { input.form.submit(); }, 450);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.form.submit();
+      }
     });
     if (input.value) {
       input.focus({ preventScroll: true });
