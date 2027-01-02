@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: docker/test/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_URL=http://localhost:8000
+      - DB_CONNECTION=sqlite
+      - LOG_CHANNEL=stack
+    volumes:
+      # Mount the whole project so edits on Windows show up live
+      - ../..:/app
+      # Keep container-installed vendor (bind mount would overwrite it)
+      - dts-vendor:/app/vendor
+      # Writable storage (sqlite db, logs, sessions, framework cache)
+      - dts-storage:/app/storage
+      - dts-bootstrap-cache:/app/bootstrap/cache
+    stdin_open: true
+    tty: true
+
+volumes:
+  dts-vendor:
+  dts-storage:
+  dts-bootstrap-cache:

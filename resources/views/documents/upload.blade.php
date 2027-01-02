@@ -2,6 +2,7 @@
 @section('title', 'Upload New Document')
 
 @push('head')
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <style>
   .upload-wrap { width: 100%; max-width: var(--page-max); margin: 0 auto; padding: 0; }
   .upload-card { background: #ffffff; border-radius: 6px; overflow: hidden; box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12); color: #1f2937; }
@@ -38,6 +39,15 @@
   .up-btn-submit:disabled { opacity: 0.7; cursor: wait; }
   .up-btn-cancel { color: #4b5563; background: #ffffff; border-color: #d1d5db; }
   .up-btn-cancel:hover { background: #f3f4f6; color: #1f2937; }
+
+  .up-btn-scan { color: #ffffff; background: #6c757d; }
+  .up-btn-scan:hover { background: #5a6268; color: #ffffff; }
+  .up-btn-scan:disabled { opacity: 0.7; cursor: not-allowed; }
+
+  .scan-status { display: none; margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 3px; font-size: 0.8rem; text-align: center; border: 1px solid transparent; }
+  .scan-status.info { display: block; background: #e3f2fd; color: #0d47a1; border-color: #bbdefb; }
+  .scan-status.success { display: block; background: #e8f5e9; color: #1b5e20; border-color: #c8e6c9; }
+  .scan-status.error { display: block; background: #ffebee; color: #b71c1c; border-color: #ffcdd2; }
 
   @media (max-width: 575.98px) { .upload-body { padding: 0.25rem 1rem 1.25rem; } .up-actions { flex-direction: column-reverse; } .up-btn { justify-content: center; } }
 </style>
@@ -131,6 +141,10 @@
             <div class="up-drop-sub"><span id="chosenSize"></span> &middot; click or drop another file to replace it</div>
           </div>
         </div>
+        <button type="button" class="up-btn up-btn-scan" id="scanBtn" title="Scan directly from the Epson USB scanner attached to this PC">
+          <i class="bi bi-box-arrow-in-down"></i> Scan document
+        </button>
+        <div id="scanStatus" class="scan-status"></div>
         <div class="up-error {{ $errors->has('file') ? '' : 'd-none' }}" id="fileError">{{ $errors->first('file') }}</div>
 
         <div class="up-section"><i class="bi bi-info-circle-fill"></i> Document Metadata</div>
@@ -223,4 +237,101 @@
   })();
 </script>
 @endpush
+
+@push('scripts')
+<script>
+  (function () {
+    // Point this at the Epson scan bridge running on this workstation.
+    const BRIDGE_URL = 'http://localhost:8765';
+    const form = document.getElementById('uploadForm');
+    const scanBtn = document.getElementById('scanBtn');
+    const status = document.getElementById('scanStatus');
+
+    if (!scanBtn || !form) return;
+
+    function setStatus(message, kind) {
+      status.textContent = message;
+      status.className = 'scan-status ' + (kind || '');
+      status.style.display = message ? 'block' : 'none';
+    }
+
+    function fieldLabel(id) {
+      const el = document.getElementById(id);
+      if (!el) return id;
+      const label = el.closest('.col-md-6,.col-12')?.querySelector('.up-label');
+      return label ? label.textContent.replace(/\*$/, '').trim() : id;
+    }
+
+    function requiredFieldsFilled() {
+      const ids = ['documentNo', 'title', 'fromOffice', 'type', 'documentDate'];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && !el.value.trim()) {
+          el.focus();
+          return { ok: false, field: el, id: id };
+        }
+      }
+      return { ok: true };
+    }
+
+    function getCsrfToken() {
+      const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
+      return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    scanBtn.addEventListener('click', async function () {
+      const check = requiredFieldsFilled();
+      if (!check.ok) {
+        setStatus('Please fill the "' + fieldLabel(check.id) + '" field first.', 'error');
+        return;
+      }
+
+      setStatus('Scanning… place your document on the Epson scanner and confirm in the scanner window.', 'info');
+      scanBtn.disabled = true;
+      const originalLabel = scanBtn.innerHTML;
+      scanBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Scanning…';
+
+      try {
+        // 1. Ask the local bridge to scan (Epson TWAIN/WIA) and return a PDF.
+        const res = await fetch(BRIDGE_URL + '/scan', { method: 'POST' });
+        if (!res.ok) throw new Error('Scanner returned ' + res.status + ': ' + await res.text());
+        const blob = await res.blob();
+        if (!blob || blob.size === 0) throw new Error('Scanner returned an empty file.');
+
+        // 2. Upload the scanned PDF to the existing Laravel endpoint (same origin,
+        //    so the session cookie is sent; XSRF-TOKEN read from the cookie).
+        const fd = new FormData(form);
+        fd.delete('file');
+        fd.append('file', blob, 'scan.pdf');
+
+        const uploadRes = await fetch(form.action, {
+          method: 'POST',
+          body: fd,
+          headers: { 'X-XSRF-TOKEN': getCsrfToken() }
+        });
+
+        if (!uploadRes.ok) {
+          const text = await uploadRes.text().catch(() => '');
+          throw new Error('Upload failed (' + uploadRes.status + '): ' + text.slice(0, 200));
+        }
+
+        setStatus('Scanned document uploaded successfully.', 'success');
+        setTimeout(function () {
+          window.location = '{{ route($backRoute) }}';
+        }, 900);
+      } catch (err) {
+        let msg = err.message;
+        if (/Failed to fetch|NetworkError|net::/i.test(msg)) {
+          msg = 'Scanning bridge is not running on this PC (' + BRIDGE_URL + '). Install and start the Epson scan bridge, then try again.';
+        }
+        setStatus(msg, 'error');
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.innerHTML = originalLabel;
+      }
+    });
+  })();
+</script>
+@endpush
+
 @endsection

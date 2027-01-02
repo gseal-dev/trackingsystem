@@ -1,0 +1,17 @@
+{
+  "name": "dts-scan-bridge",
+  "version": "1.0.0",
+  "description": "Local bridge: triggers an Epson USB scanner (WIA/TWAIN) from the Document Tracking System upload page and returns a PDF.",
+  "private": true,
+  "main": "scan-bridge.js",
+  "scripts": {
+    "start": "node scan-bridge.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pdf-lib": "^1.17.1"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}

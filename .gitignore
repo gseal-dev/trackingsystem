@@ -26,3 +26,9 @@ Thumbs.db
 # Docker / Synology deployment: secrets and live data must never be committed
 /tracking.env
 /data/
+
+# Local scan bridge (per-workstation, not part of the repo)
+/bridge/node_modules/
+
+# Local SQLite database (testing only)
+/database/database.sqlite
